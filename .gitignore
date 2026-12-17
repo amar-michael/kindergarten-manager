@@ -1,0 +1,34 @@
+# ---- Real data and secrets: never commit ----
+.env
+.env.*
+*.pfx
+appsettings.*.local.json
+secrets/
+data/real/
+*.xlsx
+*.xls
+*.bak
+
+# ---- Generated copies of the spec (the source is docs/spec.md) ----
+docs/spec.html
+docs/spec.docx
+
+# ---- .NET / C# ----
+bin/
+obj/
+.vs/
+*.user
+TestResults/
+
+# ---- Node / Angular ----
+node_modules/
+dist/
+.angular/
+coverage/
+
+# ---- Editors and OS ----
+.vscode/*
+!.vscode/extensions.json
+Thumbs.db
+Desktop.ini
+.DS_Store
