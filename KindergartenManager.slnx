@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/KindergartenManager.Api/KindergartenManager.Api.csproj" />
     <Project Path="src/KindergartenManager.Domain/KindergartenManager.Domain.csproj" />
   </Folder>
   <Folder Name="/tests/">

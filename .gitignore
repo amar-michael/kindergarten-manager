@@ -16,6 +16,8 @@ docs/spec.docx
 # ---- .NET / C# ----
 bin/
 obj/
+bin-linux/
+obj-linux/
 .vs/
 *.user
 TestResults/

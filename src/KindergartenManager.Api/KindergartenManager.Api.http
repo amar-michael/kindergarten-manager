@@ -1,0 +1,39 @@
+# Requests to try the API from VS Code. Start the server first: dotnet run --project src/KindergartenManager.Api
+@api = http://localhost:5298
+
+### All kindergartens
+GET {{api}}/api/kindergartens
+
+### Children of kindergarten 1
+GET {{api}}/api/kindergartens/1/children
+
+### One child, with parents and current price
+GET {{api}}/api/children/1
+
+### November charge for child 1 (10% sibling discount)
+GET {{api}}/api/children/1/charge-preview?month=2026-11-01
+
+### First month of a child who started after the 20th (Ella, 25 October)
+GET {{api}}/api/children/4/charge-preview?month=2026-10-01
+
+### August for a child who joins in April (Roni)
+GET {{api}}/api/children/10/charge-preview?month=2027-08-01
+
+### Employees of kindergarten 2
+GET {{api}}/api/employees?kindergartenId=2
+
+### Shira's travel to kindergarten 1 in November
+GET {{api}}/api/employees/2/travel?kindergartenId=1&month=2026-11-01
+
+### Add a child (invented data; an invalid ID number returns 400)
+POST {{api}}/api/children
+Content-Type: application/json
+
+{
+  "familyId": 1,
+  "kindergartenId": 1,
+  "firstName": "ניסיון",
+  "lastName": "כהן",
+  "nationalId": "000000019",
+  "startDate": "2027-01-04"
+}

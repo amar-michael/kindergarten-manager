@@ -1,0 +1,43 @@
+using KindergartenManager.Api.Contracts;
+using KindergartenManager.Api.Data;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace KindergartenManager.Api.Controllers;
+
+[ApiController]
+[Route("api/kindergartens")]
+public class KindergartensController(AppDbContext db) : ControllerBase
+{
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
+
+    /// <summary>All active kindergartens, with the number of children enrolled today.</summary>
+    [HttpGet]
+    public async Task<IReadOnlyList<KindergartenSummary>> GetAll()
+    {
+        DateOnly today = Today;
+        return await db.Kindergartens
+            .Where(k => k.IsActive)
+            .OrderBy(k => k.Name)
+            .Select(k => new KindergartenSummary(k.Id, k.Name, k.Address,
+                k.Children.Count(c => c.StartDate <= today && (c.EndDate == null || c.EndDate >= today))))
+            .ToListAsync();
+    }
+
+    /// <summary>The children of one kindergarten. By default only those still enrolled.</summary>
+    [HttpGet("{kindergartenId:int}/children")]
+    public async Task<ActionResult<IReadOnlyList<ChildSummary>>> GetChildren(int kindergartenId, bool includeLeft = false)
+    {
+        if (!await db.Kindergartens.AnyAsync(k => k.Id == kindergartenId))
+        {
+            return NotFound();
+        }
+
+        DateOnly today = Today;
+        return await db.Children
+            .Where(c => c.KindergartenId == kindergartenId && (includeLeft || c.EndDate == null || c.EndDate >= today))
+            .OrderBy(c => c.FirstName).ThenBy(c => c.LastName)
+            .Select(c => new ChildSummary(c.Id, c.FirstName, c.LastName, c.Family.FamilyName, c.StartDate, c.EndDate))
+            .ToListAsync();
+    }
+}

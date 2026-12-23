@@ -6,7 +6,7 @@ The user interface is in Hebrew, right to left. It is built for a real kindergar
 
 ## Status
 
-Stage 2 of 11: billing and travel rules in C#, covered by unit tests.
+Stage 3 of 11: an ASP.NET Core Web API over SQL Server.
 
 ## Specification
 
@@ -31,6 +31,37 @@ access, so every rule is covered by a unit test. To run the tests (needs the .NE
 ```
 dotnet test
 ```
+
+## API
+
+`src/KindergartenManager.Api` is an ASP.NET Core Web API (.NET 10, Entity Framework Core).
+It reads from SQL Server and uses the domain rules for charges and travel.
+
+| Endpoint | Returns |
+|---|---|
+| `GET /api/kindergartens` | Kindergartens, with the number of children enrolled |
+| `GET /api/kindergartens/{id}/children` | The children of one kindergarten |
+| `GET /api/children/{id}` | One child, with parents and price (ID number masked) |
+| `POST /api/children`, `PUT /api/children/{id}` | Add or update a child, with validation |
+| `GET /api/children/{id}/charge-preview?month=2026-11-01` | The month's charge lines, calculated by the billing rules |
+| `GET /api/employees` | Employees and the kindergartens they work in |
+| `GET /api/employees/{id}/travel?kindergartenId=1&month=2026-11-01` | Travel reimbursement and how it was chosen |
+
+Example requests are in `src/KindergartenManager.Api/KindergartenManager.Api.http`.
+
+**Running it.** On the development machine, Windows Smart App Control blocks the locally built
+server, so it runs in Ubuntu (WSL) and connects to SQL Server on Windows over TCP with a
+dedicated SQL login that can only read and write data:
+
+```
+./scripts/run-api-wsl.sh
+```
+
+Then open http://localhost:5298/api/kindergartens. The password is kept in
+`~/.config/kindergarten-manager/db-password` in WSL, outside the repository.
+
+The differences between .NET Framework and .NET, and how this project shows them, are in
+[docs/dotnet-framework-vs-dotnet.md](docs/dotnet-framework-vs-dotnet.md).
 
 ## Planned stack
 

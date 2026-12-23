@@ -1,0 +1,14 @@
+<Project>
+  <!--
+    The same folder is built on Windows (VS Code, tests) and on Linux (WSL, the API server).
+    Their build outputs are not compatible, so Linux builds go to bin-linux/ and obj-linux/,
+    and each system ignores the other's output folders when it looks for source files.
+  -->
+  <PropertyGroup Condition="'$(OS)' != 'Windows_NT'">
+    <BaseOutputPath>bin-linux\</BaseOutputPath>
+    <BaseIntermediateOutputPath>obj-linux\</BaseIntermediateOutputPath>
+  </PropertyGroup>
+  <PropertyGroup>
+    <DefaultItemExcludes>$(DefaultItemExcludes);bin/**;obj/**;bin-linux/**;obj-linux/**</DefaultItemExcludes>
+  </PropertyGroup>
+</Project>
