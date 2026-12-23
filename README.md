@@ -6,7 +6,7 @@ The user interface is in Hebrew, right to left. It is built for a real kindergar
 
 ## Status
 
-Stage 1 of 11: database schema and sample data.
+Stage 2 of 11: billing and travel rules in C#, covered by unit tests.
 
 ## Specification
 
@@ -21,6 +21,16 @@ SQL Server scripts are in [database](database). Run them in order on a local SQL
 | `000_create_database.sql` | Creates the `KindergartenManager` database with Hebrew sorting |
 | `001_create_tables.sql` | Creates the 20 tables, keys, constraints and indexes |
 | `002_sample_data.sql` | Inserts invented sample data |
+
+## Business rules and tests
+
+The billing, August, deposit, travel and ID-number rules are plain C# classes in
+[src/KindergartenManager.Domain](src/KindergartenManager.Domain), with no database
+access, so every rule is covered by a unit test. To run the tests (needs the .NET 10 SDK):
+
+```
+dotnet test
+```
 
 ## Planned stack
 
