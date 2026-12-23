@@ -55,6 +55,16 @@ public class Child
     public Family Family { get; set; } = null!;
     public Kindergarten Kindergarten { get; set; } = null!;
     public List<ChildPricing> PricingAgreements { get; set; } = [];
+    public List<ChildExtendedDay> ExtendedDays { get; set; } = [];
+}
+
+/// <summary>A row of the ChildExtendedDays table: months with the 16:30 addition.</summary>
+public class ChildExtendedDay
+{
+    public int Id { get; set; }
+    public int ChildId { get; set; }
+    public DateOnly FromMonth { get; set; }
+    public DateOnly? ToMonth { get; set; }
 }
 
 /// <summary>A row of the PricingAgreements table.</summary>

@@ -1,0 +1,185 @@
+@if (notFound()) {
+  <div class="alert alert-warning">הילד לא נמצא. <a routerLink="/kindergartens">חזרה לרשימת הגנים</a></div>
+}
+
+@if (child(); as c) {
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a routerLink="/kindergartens">גנים</a></li>
+      <li class="breadcrumb-item"><a [routerLink]="['/kindergartens', c.kindergartenId]">{{ c.kindergartenName }}</a></li>
+      <li class="breadcrumb-item active">{{ c.firstName }} {{ c.lastName }}</li>
+    </ol>
+  </nav>
+
+  <div class="d-flex align-items-center gap-3 mb-4">
+    <h1 class="h3 mb-0 me-auto">{{ c.firstName }} {{ c.lastName }}</h1>
+    <a class="btn btn-outline-primary" [routerLink]="['/children', c.id, 'edit']">עריכה</a>
+  </div>
+
+  <div class="row g-4">
+    <!-- Details -->
+    <div class="col-lg-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-header fw-semibold">פרטים</div>
+        <div class="card-body">
+          <dl class="row mb-0">
+            <dt class="col-5">גן</dt><dd class="col-7">{{ c.kindergartenName }}</dd>
+            <dt class="col-5">משפחה</dt><dd class="col-7">{{ c.familyName }}</dd>
+            <dt class="col-5">תעודת זהות</dt><dd class="col-7"><span class="ltr">{{ c.nationalIdMasked ?? '—' }}</span></dd>
+            <dt class="col-5">תאריך לידה</dt><dd class="col-7">{{ (c.birthDate | date: 'dd/MM/yyyy') ?? '—' }}</dd>
+            <dt class="col-5">תאריך התחלה</dt><dd class="col-7">{{ c.startDate | date: 'dd/MM/yyyy' }}</dd>
+            <dt class="col-5">תאריך עזיבה</dt><dd class="col-7">{{ (c.endDate | date: 'dd/MM/yyyy') ?? '—' }}</dd>
+            <dt class="col-5">שעות הסתגלות</dt><dd class="col-7">{{ c.adaptationHours | number: '1.0-2' }}</dd>
+            <dt class="col-5">מקדמה</dt><dd class="col-7">{{ c.deposit | currency: 'ILS' : 'symbol' : '1.0-2' }}</dd>
+            @if (c.notes) {
+              <dt class="col-5">הערות</dt><dd class="col-7">{{ c.notes }}</dd>
+            }
+          </dl>
+        </div>
+      </div>
+    </div>
+
+    <!-- Price and parents -->
+    <div class="col-lg-6 d-flex flex-column gap-4">
+      <div class="card shadow-sm">
+        <div class="card-header fw-semibold">מחיר</div>
+        <div class="card-body">
+          @if (c.currentPrice; as p) {
+            <dl class="row mb-0">
+              <dt class="col-5">מחיר בסיס</dt><dd class="col-7">{{ p.basePrice | currency: 'ILS' : 'symbol' : '1.0-2' }}</dd>
+              <dt class="col-5">הנחה</dt>
+              <dd class="col-7">
+                {{ discountLabels[p.discountType] }}
+                @if (p.discountType === 'Percent') { ({{ p.discountValue | number: '1.0-2' }}%) }
+                @if (p.discountType === 'Fixed') { ({{ p.discountValue | currency: 'ILS' : 'symbol' : '1.0-2' }}) }
+              </dd>
+              <dt class="col-5">מחיר חודשי</dt><dd class="col-7 fw-semibold">{{ p.monthlyPrice | currency: 'ILS' : 'symbol' : '1.0-2' }}</dd>
+            </dl>
+          } @else {
+            <p class="text-body-secondary mb-0">אין מחיר מוגדר.</p>
+          }
+        </div>
+      </div>
+
+      <div class="card shadow-sm">
+        <div class="card-header fw-semibold">הורים</div>
+        <ul class="list-group list-group-flush">
+          @for (p of c.parents; track p.id) {
+            <li class="list-group-item">
+              <div class="fw-semibold">
+                {{ p.firstName }} {{ p.lastName }}
+                @if (p.isPrimaryContact) { <span class="badge text-bg-secondary ms-1">איש קשר ראשי</span> }
+              </div>
+              <div class="small text-body-secondary">
+                <span class="ltr">{{ p.phone }}</span>
+                @if (p.email) { · <span class="ltr">{{ p.email }}</span> }
+              </div>
+            </li>
+          } @empty {
+            <li class="list-group-item text-body-secondary">לא הוזנו הורים.</li>
+          }
+        </ul>
+      </div>
+    </div>
+
+    <!-- Staying until 16:30 -->
+    <div class="col-12">
+      <div class="card shadow-sm">
+        <div class="card-header fw-semibold d-flex align-items-center gap-2">
+          שהייה עד 16:30
+          @if (c.extendedDayNow) { <span class="badge text-bg-info">פעיל החודש</span> }
+        </div>
+        <div class="card-body">
+          @if (c.extendedDays.length) {
+            <ul class="mb-3">
+              @for (p of c.extendedDays; track p.id) {
+                <li>
+                  מ-<span class="ltr">{{ p.fromMonth | date: 'MM/yyyy' }}</span>
+                  @if (p.toMonth) { עד <span class="ltr">{{ p.toMonth | date: 'MM/yyyy' }}</span> (כולל) } @else { ואילך }
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="text-body-secondary">הילד לא נשאר עד 16:30.</p>
+          }
+
+          <div class="row g-2 align-items-end">
+            <div class="col-auto">
+              <label class="form-label" for="extendedDayMonth">
+                {{ hasOpenExtendedDay(c) ? 'החודש האחרון' : 'החל מחודש' }}
+              </label>
+              <input class="form-control" type="month" id="extendedDayMonth"
+                     [value]="extendedDayMonth()" (input)="extendedDayMonth.set($any($event.target).value)">
+            </div>
+            <div class="col-auto">
+              @if (hasOpenExtendedDay(c)) {
+                <button class="btn btn-outline-danger" type="button" (click)="stopExtendedDay()" [disabled]="extendedDaySaving()">
+                  הפסקה אחרי החודש הזה
+                </button>
+              } @else {
+                <button class="btn btn-outline-primary" type="button" (click)="startExtendedDay()" [disabled]="extendedDaySaving()">
+                  התחלה מהחודש הזה
+                </button>
+              }
+            </div>
+          </div>
+          @if (extendedDayError(); as error) {
+            <div class="alert alert-danger mt-3 mb-0">{{ error }}</div>
+          }
+          <p class="small text-body-secondary mt-2 mb-0">
+            תוספת חודשית קבועה, בלי הנחת אחים. לא נגבית בחודש ההסתגלות. באוגוסט: לפי החודש שבו התחילה, כמו שכר הלימוד.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charge preview -->
+    <div class="col-12">
+      <div class="card shadow-sm">
+        <div class="card-header fw-semibold">חיוב חודשי (תצוגה מקדימה)</div>
+        <div class="card-body">
+          <div class="row g-3 mb-3">
+            <div class="col-auto">
+              <label class="form-label" for="month">חודש</label>
+              <input class="form-control" type="month" id="month" [value]="month()" (input)="month.set($any($event.target).value)">
+            </div>
+            <div class="col-auto">
+              <label class="form-label" for="campDays">ימי קייטנה</label>
+              <input class="form-control" type="number" id="campDays" min="0" style="width: 7rem"
+                     [value]="campDays()" (input)="setCampDays($any($event.target).value)">
+            </div>
+          </div>
+
+          @if (preview(); as pr) {
+            <table class="table mb-0">
+              <thead class="table-light">
+                <tr><th>שורה</th><th class="text-end">כמות</th><th class="text-end">מחיר</th><th class="text-end">סכום</th></tr>
+              </thead>
+              <tbody>
+                @for (line of pr.lines; track $index) {
+                  <tr>
+                    <td>{{ line.description }}</td>
+                    <td class="text-end">{{ line.quantity | number: '1.0-2' }}</td>
+                    <td class="text-end">{{ line.unitPrice | currency: 'ILS' : 'symbol' : '1.0-2' }}</td>
+                    <td class="text-end" [class.text-success]="line.amount < 0">{{ line.amount | currency: 'ILS' : 'symbol' : '1.0-2' }}</td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="4" class="text-body-secondary">אין חיוב בחודש הזה.</td></tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr class="fw-semibold">
+                  <td colspan="3">סה"כ</td>
+                  <td class="text-end">{{ pr.total | currency: 'ILS' : 'symbol' : '1.0-2' }}</td>
+                </tr>
+              </tfoot>
+            </table>
+            <p class="small text-body-secondary mt-2 mb-0">החישוב נעשה בשרת לפי כללי החיוב. שום דבר לא נשמר.</p>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+} @else if (!notFound()) {
+  <div class="spinner-border text-primary" role="status"><span class="visually-hidden">טוען...</span></div>
+}

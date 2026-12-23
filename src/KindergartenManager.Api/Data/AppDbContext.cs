@@ -13,6 +13,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Parent> Parents => Set<Parent>();
     public DbSet<Child> Children => Set<Child>();
     public DbSet<ChildPricing> PricingAgreements => Set<ChildPricing>();
+    public DbSet<ChildExtendedDay> ChildExtendedDays => Set<ChildExtendedDay>();
     public DbSet<Employee> Employees => Set<Employee>();
     public DbSet<EmployeeKindergarten> EmployeeKindergartens => Set<EmployeeKindergarten>();
     public DbSet<WorkShift> WorkShifts => Set<WorkShift>();
@@ -28,6 +29,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             child.HasOne(c => c.Family).WithMany(f => f.Children).HasForeignKey(c => c.FamilyId);
             child.HasOne(c => c.Kindergarten).WithMany(k => k.Children).HasForeignKey(c => c.KindergartenId);
             child.HasMany(c => c.PricingAgreements).WithOne().HasForeignKey(p => p.ChildId);
+            child.HasMany(c => c.ExtendedDays).WithOne().HasForeignKey(e => e.ChildId);
         });
 
         model.Entity<Employee>()

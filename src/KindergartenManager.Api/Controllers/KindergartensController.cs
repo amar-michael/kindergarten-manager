@@ -34,10 +34,12 @@ public class KindergartensController(AppDbContext db) : ControllerBase
         }
 
         DateOnly today = Today;
+        DateOnly thisMonth = new(today.Year, today.Month, 1);
         return await db.Children
             .Where(c => c.KindergartenId == kindergartenId && (includeLeft || c.EndDate == null || c.EndDate >= today))
             .OrderBy(c => c.FirstName).ThenBy(c => c.LastName)
-            .Select(c => new ChildSummary(c.Id, c.FirstName, c.LastName, c.Family.FamilyName, c.StartDate, c.EndDate))
+            .Select(c => new ChildSummary(c.Id, c.FirstName, c.LastName, c.Family.FamilyName, c.StartDate, c.EndDate,
+                c.ExtendedDays.Any(e => e.FromMonth <= thisMonth && (e.ToMonth == null || e.ToMonth >= thisMonth))))
             .ToListAsync();
     }
 }

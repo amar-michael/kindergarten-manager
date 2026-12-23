@@ -1,0 +1,56 @@
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a routerLink="/kindergartens">גנים</a></li>
+    <li class="breadcrumb-item active">{{ kindergarten()?.name }}</li>
+  </ol>
+</nav>
+
+<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+  <h1 class="h3 mb-0 me-auto">{{ kindergarten()?.name ?? 'ילדים' }}</h1>
+  <div class="form-check form-switch mb-0">
+    <input class="form-check-input" type="checkbox" role="switch" id="includeLeft"
+           [checked]="includeLeft()" (change)="includeLeft.set($any($event.target).checked)">
+    <label class="form-check-label" for="includeLeft">כולל ילדים שעזבו</label>
+  </div>
+  <a class="btn btn-primary" routerLink="/children/new" [queryParams]="{ kindergartenId: kindergartenId() }">
+    הוספת ילד
+  </a>
+</div>
+
+@if (failed()) {
+  <div class="alert alert-danger">לא הצלחנו לטעון את רשימת הילדים.</div>
+}
+
+@if (children(); as list) {
+  <div class="card shadow-sm">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>שם</th>
+            <th>משפחה</th>
+            <th>תאריך התחלה</th>
+            <th>תאריך עזיבה</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of list; track c.id) {
+            <tr>
+              <td>
+                <a [routerLink]="['/children', c.id]">{{ c.firstName }} {{ c.lastName }}</a>
+                @if (c.extendedDayNow) { <span class="badge text-bg-info ms-1">עד 16:30</span> }
+              </td>
+              <td>{{ c.familyName }}</td>
+              <td><span class="ltr">{{ c.startDate | date: 'dd/MM/yyyy' }}</span></td>
+              <td><span class="ltr">{{ c.endDate | date: 'dd/MM/yyyy' }}</span></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="4" class="text-body-secondary">אין ילדים להצגה.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+} @else {
+  <div class="spinner-border text-primary" role="status"><span class="visually-hidden">טוען...</span></div>
+}

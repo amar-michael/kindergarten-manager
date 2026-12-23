@@ -40,6 +40,7 @@ public class SettingsReader(AppDbContext db)
             AdaptationHourRate = Number(values, "Billing.AdaptationHourRate"),
             LateStartDay = (int)Number(values, "Billing.LateStartDay"),
             CampDayPrice = Number(values, "Billing.CampDayPrice"),
+            ExtendedDayPrice = Number(values, "Billing.ExtendedDayPrice"),
             AugustPercentByStartMonth = augustPercents,
             AugustRounding = Number(values, "Billing.AugustRounding"),
         };

@@ -6,7 +6,7 @@ The user interface is in Hebrew, right to left. It is built for a real kindergar
 
 ## Status
 
-Stage 3 of 11: an ASP.NET Core Web API over SQL Server.
+Stage 4 of 11: Angular screens for kindergartens and children, over the Web API.
 
 ## Specification
 
@@ -21,6 +21,7 @@ SQL Server scripts are in [database](database). Run them in order on a local SQL
 | `000_create_database.sql` | Creates the `KindergartenManager` database with Hebrew sorting |
 | `001_create_tables.sql` | Creates the 20 tables, keys, constraints and indexes |
 | `002_sample_data.sql` | Inserts invented sample data |
+| `003_extended_day.sql` | Adds staying until 16:30 for a monthly addition: a table, a setting and sample data |
 
 ## Business rules and tests
 
@@ -31,6 +32,8 @@ access, so every rule is covered by a unit test. To run the tests (needs the .NE
 ```
 dotnet test
 ```
+
+On the development machine, Windows Smart App Control may block the freshly built DLLs, so the tests are run in Ubuntu (WSL) like the API.
 
 ## API
 
@@ -62,6 +65,26 @@ Then open http://localhost:5298/api/kindergartens. The password is kept in
 
 The differences between .NET Framework and .NET, and how this project shows them, are in
 [docs/dotnet-framework-vs-dotnet.md](docs/dotnet-framework-vs-dotnet.md).
+
+## Screens
+
+`src/KindergartenManager.Web` is an Angular 22 app with Bootstrap 5 (right-to-left build), in Hebrew:
+
+- Kindergartens, with the number of children in each.
+- The children of a kindergarten, optionally including those who left.
+- A child's card: details, parents, price, and a monthly charge preview calculated by the server.
+- Adding and editing a child. The browser checks the obvious mistakes; the server checks everything again and its messages are shown next to the fields.
+
+Run the API first (see above), then on Windows:
+
+```
+cd src/KindergartenManager.Web
+npm install
+npm start
+```
+
+and open http://localhost:4200. The development server forwards `/api` requests to the API (`proxy.conf.json`).
+Tests: `npm test`.
 
 ## Planned stack
 

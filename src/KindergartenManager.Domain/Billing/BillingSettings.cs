@@ -16,6 +16,11 @@ public sealed record BillingSettings
     public decimal CampDayPrice { get; init; }
 
     /// <summary>
+    /// Monthly addition for staying until 16:30. Discounts do not apply to it.
+    /// </summary>
+    public decimal ExtendedDayPrice { get; init; }
+
+    /// <summary>
     /// August percentage by the month the child started (4 = April).
     /// Months that are not listed pay 100%.
     /// </summary>
@@ -31,6 +36,7 @@ public sealed record BillingSettings
         AdaptationHourRate = 50m,
         LateStartDay = 20,
         CampDayPrice = 250m,
+        ExtendedDayPrice = 300m,
         AugustPercentByStartMonth = new Dictionary<int, decimal>
         {
             [4] = 80m,

@@ -1,0 +1,27 @@
+<h1 class="h3 mb-4">גנים</h1>
+
+@if (failed()) {
+  <div class="alert alert-danger">לא הצלחנו לטעון את רשימת הגנים. האם השרת פועל?</div>
+}
+
+@if (kindergartens(); as list) {
+  <div class="row g-3">
+    @for (k of list; track k.id) {
+      <div class="col-sm-6 col-lg-4">
+        <a class="card h-100 text-decoration-none shadow-sm" [routerLink]="['/kindergartens', k.id]">
+          <div class="card-body">
+            <h2 class="h5 card-title">{{ k.name }}</h2>
+            <p class="card-text text-body-secondary mb-2">{{ k.address }}</p>
+            <span class="badge text-bg-primary">{{ k.activeChildren }} ילדים</span>
+          </div>
+        </a>
+      </div>
+    } @empty {
+      @if (!failed()) {
+        <p class="text-body-secondary">אין גנים פעילים.</p>
+      }
+    }
+  </div>
+} @else {
+  <div class="spinner-border text-primary" role="status"><span class="visually-hidden">טוען...</span></div>
+}

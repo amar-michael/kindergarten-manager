@@ -1,0 +1,132 @@
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a routerLink="/kindergartens">גנים</a></li>
+    @if (loaded(); as c) {
+      <li class="breadcrumb-item"><a [routerLink]="['/children', c.id]">{{ c.firstName }} {{ c.lastName }}</a></li>
+    }
+    <li class="breadcrumb-item active">{{ isEdit() ? 'עריכה' : 'הוספת ילד' }}</li>
+  </ol>
+</nav>
+
+<h1 class="h3 mb-4">{{ isEdit() ? 'עריכת ילד' : 'הוספת ילד' }}</h1>
+
+@if (serverErrors()['']; as general) {
+  <div class="alert alert-danger">@for (m of general; track m) { <div>{{ m }}</div> }</div>
+}
+
+<form class="card shadow-sm" [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <div class="card-body">
+    <div class="row g-3">
+      <!-- Kindergarten and family: chosen only when adding -->
+      <div class="col-md-6">
+        <label class="form-label" for="kindergartenId">גן</label>
+        <select class="form-select" id="kindergartenId" formControlName="kindergartenId" [class.is-invalid]="invalid('kindergartenId')">
+          <option [ngValue]="0" disabled>בחרו גן</option>
+          @for (k of kindergartens(); track k.id) { <option [ngValue]="k.id">{{ k.name }}</option> }
+        </select>
+        <div class="invalid-feedback">{{ serverErrors()['kindergartenId']?.[0] ?? 'יש לבחור גן.' }}</div>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="familyId">משפחה</label>
+        <select class="form-select" id="familyId" formControlName="familyId" [class.is-invalid]="invalid('familyId')">
+          <option [ngValue]="0" disabled>בחרו משפחה</option>
+          @for (f of families(); track f.id) { <option [ngValue]="f.id">{{ f.familyName }}</option> }
+        </select>
+        <div class="invalid-feedback">{{ serverErrors()['familyId']?.[0] ?? 'יש לבחור משפחה.' }}</div>
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label" for="firstName">שם פרטי</label>
+        <input class="form-control" id="firstName" formControlName="firstName" [class.is-invalid]="invalid('firstName')">
+        <div class="invalid-feedback">{{ serverErrors()['firstName']?.[0] ?? 'יש למלא שם פרטי.' }}</div>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="lastName">שם משפחה</label>
+        <input class="form-control" id="lastName" formControlName="lastName" [class.is-invalid]="invalid('lastName')">
+        <div class="invalid-feedback">{{ serverErrors()['lastName']?.[0] ?? 'יש למלא שם משפחה.' }}</div>
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label" for="nationalId">תעודת זהות <span class="text-body-secondary">(לא חובה)</span></label>
+        <input class="form-control ltr text-end" id="nationalId" formControlName="nationalId" inputmode="numeric" maxlength="9"
+               [placeholder]="loaded()?.nationalIdMasked ?? ''"
+               [class.is-invalid]="nationalIdInvalid() || invalid('nationalId')">
+        <div class="invalid-feedback">{{ serverErrors()['nationalId']?.[0] ?? 'מספר תעודת הזהות לא תקין.' }}</div>
+        @if (isEdit() && loaded()?.nationalIdMasked) {
+          <div class="form-text">השאירו ריק כדי לא לשנות את המספר השמור.</div>
+        }
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="birthDate">תאריך לידה</label>
+        <input class="form-control" type="date" id="birthDate" formControlName="birthDate">
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label" for="startDate">תאריך התחלה</label>
+        <input class="form-control" type="date" id="startDate" formControlName="startDate" [class.is-invalid]="invalid('startDate')">
+        <div class="invalid-feedback">{{ serverErrors()['startDate']?.[0] ?? 'יש למלא תאריך התחלה.' }}</div>
+      </div>
+      @if (isEdit()) {
+        <div class="col-md-6">
+          <label class="form-label" for="endDate">תאריך עזיבה</label>
+          <input class="form-control" type="date" id="endDate" formControlName="endDate" [class.is-invalid]="invalid('endDate')">
+          <div class="invalid-feedback">{{ serverErrors()['endDate']?.[0] }}</div>
+        </div>
+      }
+
+      <!-- Billing details: set when adding. A price change is a new agreement (a later stage). -->
+      @if (!isEdit()) {
+        <div class="col-12"><hr class="my-1"><h2 class="h6 text-body-secondary">חיוב</h2></div>
+        <div class="col-md-4">
+          <label class="form-label" for="adaptationHours">שעות הסתגלות</label>
+          <input class="form-control" type="number" min="0" step="0.5" id="adaptationHours" formControlName="adaptationHours">
+          <div class="form-text">לחישוב התשלום הראשון למי שמתחיל אחרי ה-20 בחודש.</div>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="deposit">מקדמה</label>
+          <input class="form-control" type="number" min="0" id="deposit" formControlName="deposit">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="basePrice">מחיר בסיס</label>
+          <input class="form-control" type="number" min="0" id="basePrice" formControlName="basePrice" placeholder="לפי ההגדרות">
+          <div class="form-text">ריק = המחיר הנוכחי בהגדרות.</div>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="discountType">סוג הנחה</label>
+          <select class="form-select" id="discountType" formControlName="discountType">
+            <option value="None">ללא</option>
+            <option value="Fixed">סכום קבוע</option>
+            <option value="Percent">אחוזים</option>
+          </select>
+        </div>
+        <div class="col-md-4 d-flex align-items-end">
+          <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" id="extendedDay" formControlName="extendedDay">
+            <label class="form-check-label" for="extendedDay">נשאר עד 16:30 (תוספת חודשית, בלי הנחה)</label>
+          </div>
+        </div>
+        @if (form.controls.discountType.value !== 'None') {
+          <div class="col-md-4">
+            <label class="form-label" for="discountValue">{{ form.controls.discountType.value === 'Percent' ? 'אחוז הנחה' : 'סכום הנחה' }}</label>
+            <input class="form-control" type="number" min="0" id="discountValue" formControlName="discountValue"
+                   [class.is-invalid]="invalid('discountValue')">
+            <div class="invalid-feedback">{{ serverErrors()['discountValue']?.[0] }}</div>
+          </div>
+        }
+      }
+
+      <div class="col-12">
+        <label class="form-label" for="notes">הערות</label>
+        <textarea class="form-control" id="notes" rows="2" formControlName="notes"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="card-footer d-flex gap-2">
+    <button class="btn btn-primary" type="submit" [disabled]="saving()">
+      @if (saving()) { <span class="spinner-border spinner-border-sm me-1"></span> }
+      שמירה
+    </button>
+    <a class="btn btn-outline-secondary" [routerLink]="isEdit() ? ['/children', id()] : ['/kindergartens', kindergartenId() ?? '']">ביטול</a>
+  </div>
+</form>

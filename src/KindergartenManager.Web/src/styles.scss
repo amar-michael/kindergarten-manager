@@ -1,0 +1,11 @@
+/* Global styles. Bootstrap (right-to-left build) is loaded before this file, from angular.json. */
+
+body {
+  font-family: system-ui, 'Segoe UI', Arial, sans-serif;
+}
+
+/* Numbers, dates and ID numbers read left to right even inside Hebrew text. */
+.ltr {
+  direction: ltr;
+  unicode-bidi: embed;
+}

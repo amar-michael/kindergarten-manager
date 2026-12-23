@@ -7,8 +7,9 @@ namespace KindergartenManager.Api.Contracts;
 // so the database can change without breaking the screens, and so fields
 // that should not leave the server simply are not here.
 
+/// <param name="ExtendedDayNow">Stays until 16:30 this month.</param>
 public record ChildSummary(int Id, string FirstName, string LastName, string FamilyName,
-    DateOnly StartDate, DateOnly? EndDate);
+    DateOnly StartDate, DateOnly? EndDate, bool ExtendedDayNow);
 
 public record ParentInfo(int Id, string FirstName, string LastName, string? Phone, string? Email,
     bool IsPrimaryContact);
@@ -20,7 +21,23 @@ public record PriceInfo(decimal BasePrice, DiscountType DiscountType, decimal Di
 public record ChildDetails(int Id, string FirstName, string LastName, string? NationalIdMasked,
     DateOnly? BirthDate, int KindergartenId, string KindergartenName, int FamilyId, string FamilyName,
     DateOnly StartDate, DateOnly? EndDate, decimal AdaptationHours, decimal Deposit, string? Notes,
-    PriceInfo? CurrentPrice, IReadOnlyList<ParentInfo> Parents);
+    PriceInfo? CurrentPrice, IReadOnlyList<ParentInfo> Parents,
+    bool ExtendedDayNow, IReadOnlyList<ExtendedDayInfo> ExtendedDays);
+
+/// <summary>Months with the 16:30 addition. Both are the 1st of a month; ToMonth null = not stopped.</summary>
+public record ExtendedDayInfo(int Id, DateOnly FromMonth, DateOnly? ToMonth);
+
+/// <summary>Start staying until 16:30 from a month (any date in it).</summary>
+public record StartExtendedDayRequest
+{
+    [Required] public DateOnly FromMonth { get; init; }
+}
+
+/// <summary>Stop staying until 16:30 after a month (any date in it): that month is still charged.</summary>
+public record StopExtendedDayRequest
+{
+    [Required] public DateOnly LastMonth { get; init; }
+}
 
 public record CreateChildRequest
 {
@@ -39,12 +56,17 @@ public record CreateChildRequest
     public DiscountType DiscountType { get; init; } = DiscountType.None;
     [Range(0, 100000)] public decimal DiscountValue { get; init; }
     [StringLength(500)] public string? Notes { get; init; }
+
+    /// <summary>Stays until 16:30 from the first month.</summary>
+    public bool ExtendedDay { get; init; }
 }
 
 public record UpdateChildRequest
 {
     [Required, StringLength(50, MinimumLength = 1)] public string FirstName { get; init; } = "";
     [Required, StringLength(50, MinimumLength = 1)] public string LastName { get; init; } = "";
+
+    /// <summary>A new ID number, or empty to keep the stored one.</summary>
     public string? NationalId { get; init; }
     public DateOnly? BirthDate { get; init; }
     public DateOnly? EndDate { get; init; }

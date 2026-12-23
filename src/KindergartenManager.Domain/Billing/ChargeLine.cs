@@ -7,6 +7,7 @@ public enum ChargeLineType
     Deposit,
     August,
     Camp,
+    ExtendedDay,
     Extra,
     Credit,
 }
