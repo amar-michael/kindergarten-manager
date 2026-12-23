@@ -6,11 +6,21 @@ The user interface is in Hebrew, right to left. It is built for a real kindergar
 
 ## Status
 
-Stage 0 of 11: project setup. Nothing runs yet.
+Stage 1 of 11: database schema and sample data.
 
 ## Specification
 
 The full specification (in Hebrew) is in [docs/spec.md](docs/spec.md). It covers goals, roles and permissions, billing rules, the data model, AI quality and cost, risks and privacy, and the build plan.
+
+## Database
+
+SQL Server scripts are in [database](database). Run them in order on a local SQL Server:
+
+| Script | What it does |
+|---|---|
+| `000_create_database.sql` | Creates the `KindergartenManager` database with Hebrew sorting |
+| `001_create_tables.sql` | Creates the 20 tables, keys, constraints and indexes |
+| `002_sample_data.sql` | Inserts invented sample data |
 
 ## Planned stack
 
