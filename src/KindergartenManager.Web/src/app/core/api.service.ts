@@ -23,6 +23,10 @@ export class ApiService {
     return this.http.get<KindergartenSummary[]>('/api/kindergartens');
   }
 
+  updateKindergartenColor(kindergartenId: number, themeColor: string | null): Observable<void> {
+    return this.http.put<void>(`/api/kindergartens/${kindergartenId}/theme-color`, { themeColor });
+  }
+
   getChildren(kindergartenId: number, includeLeft = false): Observable<ChildSummary[]> {
     const params = new HttpParams().set('includeLeft', includeLeft);
     return this.http.get<ChildSummary[]>(`/api/kindergartens/${kindergartenId}/children`, { params });

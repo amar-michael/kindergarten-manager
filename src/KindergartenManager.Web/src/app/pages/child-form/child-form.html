@@ -8,13 +8,13 @@
   </ol>
 </nav>
 
-<h1 class="h3 mb-4">{{ isEdit() ? 'עריכת ילד' : 'הוספת ילד' }}</h1>
+<h1 class="h3 page-title">{{ isEdit() ? 'עריכת ילד' : 'הוספת ילד' }}</h1>
 
 @if (serverErrors()['']; as general) {
   <div class="alert alert-danger">@for (m of general; track m) { <div>{{ m }}</div> }</div>
 }
 
-<form class="card shadow-sm" [formGroup]="form" (ngSubmit)="save()" novalidate>
+<form class="card card-ornate shadow-sm" [formGroup]="form" (ngSubmit)="save()" novalidate>
   <div class="card-body">
     <div class="row g-3">
       <!-- Kindergarten and family: chosen only when adding -->

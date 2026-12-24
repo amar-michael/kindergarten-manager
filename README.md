@@ -22,6 +22,7 @@ SQL Server scripts are in [database](database). Run them in order on a local SQL
 | `001_create_tables.sql` | Creates the 20 tables, keys, constraints and indexes |
 | `002_sample_data.sql` | Inserts invented sample data |
 | `003_extended_day.sql` | Adds staying until 16:30 for a monthly addition: a table, a setting and sample data |
+| `004_kindergarten_color.sql` | Adds a theme color to each kindergarten, chosen by its manager |
 
 ## Business rules and tests
 

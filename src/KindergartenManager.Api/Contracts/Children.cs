@@ -19,7 +19,7 @@ public record PriceInfo(decimal BasePrice, DiscountType DiscountType, decimal Di
 
 /// <param name="NationalIdMasked">Only the last 3 digits, e.g. "******123".</param>
 public record ChildDetails(int Id, string FirstName, string LastName, string? NationalIdMasked,
-    DateOnly? BirthDate, int KindergartenId, string KindergartenName, int FamilyId, string FamilyName,
+    DateOnly? BirthDate, int KindergartenId, string KindergartenName, string? KindergartenColor, int FamilyId, string FamilyName,
     DateOnly StartDate, DateOnly? EndDate, decimal AdaptationHours, decimal Deposit, string? Notes,
     PriceInfo? CurrentPrice, IReadOnlyList<ParentInfo> Parents,
     bool ExtendedDayNow, IReadOnlyList<ExtendedDayInfo> ExtendedDays);

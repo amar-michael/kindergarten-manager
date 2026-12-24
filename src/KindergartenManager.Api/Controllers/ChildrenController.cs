@@ -34,7 +34,7 @@ public class ChildrenController(AppDbContext db, SettingsReader settings) : Cont
                     ?? child.PricingAgreements.OrderBy(p => p.ValidFrom).FirstOrDefault();
         return new ChildDetails(
             child.Id, child.FirstName, child.LastName, Mask(child.NationalId), child.BirthDate,
-            child.KindergartenId, child.Kindergarten.Name, child.FamilyId, child.Family.FamilyName,
+            child.KindergartenId, child.Kindergarten.Name, child.Kindergarten.ThemeColor, child.FamilyId, child.Family.FamilyName,
             child.StartDate, child.EndDate, child.AdaptationHours, child.DepositAmount, child.Notes,
             price is null ? null : new PriceInfo(price.BasePrice, ToDomain(price).DiscountType,
                 price.DiscountValue, ToDomain(price).MonthlyPrice, price.ValidFrom),

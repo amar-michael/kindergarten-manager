@@ -32,6 +32,11 @@
             ],
             "styles": [
               "node_modules/bootstrap/dist/css/bootstrap.rtl.min.css",
+              "node_modules/@fontsource/heebo/400.css",
+              "node_modules/@fontsource/heebo/500.css",
+              "node_modules/@fontsource/heebo/700.css",
+              "node_modules/@fontsource/frank-ruhl-libre/500.css",
+              "node_modules/@fontsource/frank-ruhl-libre/700.css",
               "src/styles.scss"
             ]
           },

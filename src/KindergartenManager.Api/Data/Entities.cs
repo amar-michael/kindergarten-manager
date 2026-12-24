@@ -11,6 +11,9 @@ public class Kindergarten
     public string? Address { get; set; }
     public bool IsActive { get; set; }
 
+    /// <summary>"#RRGGBB", chosen by the kindergarten manager. Null = the default gold.</summary>
+    public string? ThemeColor { get; set; }
+
     public List<Child> Children { get; set; } = [];
 }
 

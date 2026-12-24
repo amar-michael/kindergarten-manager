@@ -1,7 +1,285 @@
-/* Global styles. Bootstrap (right-to-left build) is loaded before this file, from angular.json. */
+/*
+  Global styles. Bootstrap (right-to-left build) is loaded before this file, from angular.json.
+
+  The design: warm ivory background, gold accents and delicate ornaments.
+  Every color comes from the --theme-* variables. By default they are gold; on a
+  kindergarten's pages ThemeService replaces them with the shades of its color,
+  so the whole page follows it. The ornaments stay gold in every theme.
+*/
+
+// ---- The palette: the theme variables, and fixed colors ----
+$gold-500: #b8913a;   // the ornaments, in every theme
+$ink: #2f2a22;
+$theme-50: var(--theme-50);     // page background
+$theme-100: var(--theme-100);   // card headers, table headers
+$theme-200: var(--theme-200);   // borders and lines
+$theme-300: var(--theme-300);
+$theme-500: var(--theme-500);   // accents
+$theme-700: var(--theme-700);   // buttons and links: dark enough for white text
+$theme-900: var(--theme-900);   // hover
+
+// A thin ornament: two lines that fade out, with a small diamond between them.
+$ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='14' viewBox='0 0 160 14'%3E%3Cdefs%3E%3ClinearGradient id='l' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%23B8913A' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23B8913A'/%3E%3C/linearGradient%3E%3ClinearGradient id='r' x1='1' x2='0'%3E%3Cstop offset='0' stop-color='%23B8913A' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23B8913A'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='6.5' width='66' height='1' fill='url(%23l)'/%3E%3Crect x='94' y='6.5' width='66' height='1' fill='url(%23r)'/%3E%3Cpath d='M80 1 L86 7 L80 13 L74 7 Z' fill='none' stroke='%23B8913A' stroke-width='1'/%3E%3Ccircle cx='80' cy='7' r='1.6' fill='%23B8913A'/%3E%3Ccircle cx='69' cy='7' r='1' fill='%23B8913A'/%3E%3Ccircle cx='91' cy='7' r='1' fill='%23B8913A'/%3E%3C/svg%3E");
+
+// A small flourish for card corners.
+$corner: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cg fill='none' stroke='%23B8913A' stroke-linecap='round'%3E%3Cpath d='M3 30 V3 H30' stroke-width='1.2'/%3E%3Cpath d='M8 20 V8 H20' stroke-width='0.8'/%3E%3Cpath d='M8 8 C13 9 16 12 17 17 C12 16 9 13 8 8 Z' fill='%23F6EDD5' stroke-width='0.8'/%3E%3C/g%3E%3Ccircle cx='30' cy='3' r='1.4' fill='%23B8913A'/%3E%3Ccircle cx='3' cy='30' r='1.4' fill='%23B8913A'/%3E%3C/svg%3E");
+
+:root {
+  // The default theme: gold.
+  --theme-50: #fbf8f1;
+  --theme-100: #f6edd5;
+  --theme-200: #eadfc4;
+  --theme-300: #e3cc8e;
+  --theme-500: #b8913a;
+  --theme-700: #8c6a22;
+  --theme-700-rgb: 140, 106, 34;
+  --theme-900: #5c4515;
+  --gan: #b8913a;
+  --gan-text: #fff;
+
+  --bs-font-sans-serif: 'Heebo', system-ui, 'Segoe UI', Arial, sans-serif;
+  --bs-body-bg: #{$theme-50};
+  --bs-body-color: #{$ink};
+  --bs-secondary-color: #7a705f;
+  --bs-border-color: #{$theme-200};
+  --bs-primary: #{$theme-700};
+  --bs-primary-rgb: var(--theme-700-rgb);
+  --bs-link-color: #{$theme-700};
+  --bs-link-color-rgb: var(--theme-700-rgb);
+  --bs-link-hover-color: #{$theme-900};
+  --bs-tertiary-bg: #{$theme-50};
+  --bs-focus-ring-color: rgba(var(--theme-700-rgb), 0.3);
+}
 
 body {
-  font-family: system-ui, 'Segoe UI', Arial, sans-serif;
+  background-color: $theme-50;
+  transition: background-color 0.3s ease;
+}
+
+// ---- Headings: an elegant serif, and an ornament under the page title ----
+h1, h2, .h1, .h2, .h3, .h4, .h5, .navbar-brand {
+  font-family: 'Frank Ruhl Libre', 'Times New Roman', serif;
+  font-weight: 700;
+  color: $ink;
+}
+
+.page-title {
+  margin-bottom: 1.5rem;
+
+  &::after {
+    content: '';
+    display: block;
+    width: 160px;
+    height: 14px;
+    margin-top: 0.5rem;
+    background: $ornament no-repeat right center;
+  }
+}
+
+.ornament {
+  height: 14px;
+  background: $ornament no-repeat center;
+}
+
+// ---- Top bar ----
+.app-navbar {
+  background: linear-gradient(to left, #fff, #{$theme-100});
+  transition: background 0.3s ease;
+  border-bottom: 1px solid $theme-200;
+  box-shadow: 0 1px 0 #fff, 0 3px 0 $theme-100;
+
+  .navbar-brand {
+    color: $theme-700;
+    font-size: 1.45rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .nav-link {
+    color: $ink;
+    &.active, &:hover { color: $theme-700; }
+    &.active { box-shadow: inset 0 -2px 0 $theme-500; }
+  }
+}
+
+// ---- Buttons and form controls in gold ----
+.btn-primary {
+  --bs-btn-bg: #{$theme-700};
+  --bs-btn-border-color: #{$theme-700};
+  --bs-btn-hover-bg: #{$theme-900};
+  --bs-btn-hover-border-color: #{$theme-900};
+  --bs-btn-active-bg: #{$theme-900};
+  --bs-btn-active-border-color: #{$theme-900};
+  --bs-btn-disabled-bg: #{$theme-500};
+  --bs-btn-disabled-border-color: #{$theme-500};
+  --bs-btn-focus-shadow-rgb: var(--theme-700-rgb);
+}
+
+.btn-outline-primary {
+  --bs-btn-color: #{$theme-700};
+  --bs-btn-border-color: #{$theme-500};
+  --bs-btn-hover-bg: #{$theme-700};
+  --bs-btn-hover-border-color: #{$theme-700};
+  --bs-btn-active-bg: #{$theme-900};
+  --bs-btn-active-border-color: #{$theme-900};
+  --bs-btn-focus-shadow-rgb: var(--theme-700-rgb);
+}
+
+.form-control, .form-select {
+  background-color: #fff;
+}
+
+.form-control:focus, .form-select:focus, .form-check-input:focus {
+  border-color: $theme-500;
+  box-shadow: 0 0 0 0.25rem rgba(var(--theme-700-rgb), 0.25);
+}
+
+.form-check-input:checked {
+  background-color: $theme-700;
+  border-color: $theme-700;
+}
+
+// ---- Cards ----
+.card {
+  --bs-card-border-color: #{$theme-200};
+  --bs-card-bg: #fff;
+  --bs-card-cap-bg: #{$theme-100};
+  border-radius: 0.85rem;
+}
+
+.shadow-sm {
+  box-shadow: 0 2px 10px rgba(var(--theme-700-rgb), 0.08) !important;
+}
+
+.card-header {
+  font-family: 'Frank Ruhl Libre', serif;
+  font-weight: 700;
+  font-size: 1.1rem;
+  border-bottom-color: $theme-200;
+}
+
+// A gold flourish in the top corner of a card.
+.card-ornate {
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    top: 8px;
+    left: 8px;          // the far corner in a right-to-left page
+    width: 40px;
+    height: 40px;
+    background: $corner no-repeat;
+    opacity: 0.7;
+    pointer-events: none;
+  }
+}
+
+.table {
+  --bs-table-bg: #fff;
+  --bs-table-hover-bg: #{$theme-100};
+}
+
+.table > thead.table-light > tr > th {
+  --bs-table-bg: #{$theme-100};
+  --bs-table-color: #{$ink};
+  font-weight: 500;
+  border-bottom-color: $theme-300;
+}
+
+.breadcrumb {
+  --bs-breadcrumb-divider-color: #{$theme-500};
+  --bs-breadcrumb-item-active-color: var(--bs-secondary-color);
+}
+
+.text-bg-primary {
+  background-color: $theme-700 !important;
+}
+
+// ---- The kindergarten's own color ----
+.gan-band {
+  height: 6px;
+  background: linear-gradient(90deg, var(--gan), color-mix(in srgb, var(--gan) 55%, #fff));
+  border-radius: 0.85rem 0.85rem 0 0;
+}
+
+.gan-dot {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--gan);
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3px $theme-300;
+}
+
+.gan-monogram {
+  display: inline-grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--gan);
+  color: var(--gan-text);
+  font-family: 'Frank Ruhl Libre', serif;
+  font-size: 1.4rem;
+  font-weight: 700;
+  box-shadow: 0 0 0 3px #fff, 0 0 0 4px $gold-500;
+}
+
+.gan-badge {
+  background: color-mix(in srgb, var(--gan) 16%, #fff);
+  color: color-mix(in srgb, var(--gan) 70%, #000);
+  border: 1px solid color-mix(in srgb, var(--gan) 35%, #fff);
+  font-weight: 500;
+}
+
+// The header of a kindergarten's page: a soft wash of its color.
+.gan-header {
+  border-radius: 0.85rem;
+  border: 1px solid $theme-200;
+  background:
+    linear-gradient(to left, color-mix(in srgb, var(--gan) 16%, #fff), #fff 75%);
+  padding: 1.25rem 1.5rem;
+}
+
+.card.gan-accent > .card-header {
+  border-top: 3px solid var(--gan);
+}
+
+// A kindergarten card in the list.
+.gan-card {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  color: inherit;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(var(--theme-700-rgb), 0.14) !important;
+  }
+}
+
+// ---- Color swatches ----
+.swatch {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px $theme-200;
+  cursor: pointer;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  transition: transform 0.1s ease;
+
+  &:hover { transform: scale(1.1); }
+  &.selected { box-shadow: 0 0 0 2px $theme-700; }
+}
+
+.swatch-custom {
+  background: conic-gradient(#e08e6d, #d9a21b, #7fa37a, #4f9d9b, #6f9fc8, #8e6fb5, #c97b84, #e08e6d);
+  color: #fff;
+  font-weight: 700;
+  text-shadow: 0 0 2px rgba(0, 0, 0, 0.5);
 }
 
 /* Numbers, dates and ID numbers read left to right even inside Hebrew text. */

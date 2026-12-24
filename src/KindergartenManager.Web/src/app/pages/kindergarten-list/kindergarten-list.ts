@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { ApiService } from '../../core/api.service';
+import { kindergartenStyle, monogram } from '../../shared/kindergarten-color';
 
 @Component({
   selector: 'app-kindergarten-list',
@@ -13,6 +14,8 @@ export class KindergartenList {
   private readonly api = inject(ApiService);
 
   protected readonly failed = signal(false);
+  protected readonly style = kindergartenStyle;
+  protected readonly monogram = monogram;
 
   /** undefined while loading. */
   protected readonly kindergartens = toSignal(

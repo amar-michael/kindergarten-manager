@@ -5,16 +5,41 @@
   </ol>
 </nav>
 
-<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
-  <h1 class="h3 mb-0 me-auto">{{ kindergarten()?.name ?? 'ילדים' }}</h1>
+<div class="gan-header card-ornate shadow-sm mb-4">
+  <div class="d-flex flex-wrap align-items-center gap-3">
+    @if (kindergarten(); as k) {
+      <span class="gan-monogram" aria-hidden="true">{{ monogram(k.name) }}</span>
+    }
+    <div class="me-auto">
+      <h1 class="h3 mb-0">{{ kindergarten()?.name ?? 'ילדים' }}</h1>
+      <div class="text-body-secondary small">{{ kindergarten()?.address }}</div>
+    </div>
+    <button class="btn btn-sm btn-outline-primary" type="button" (click)="pickerOpen.set(!pickerOpen())"
+            [attr.aria-expanded]="pickerOpen()" aria-controls="colorPicker">
+      <span class="gan-dot me-1"></span> צבע הגן
+    </button>
+    <a class="btn btn-primary" routerLink="/children/new" [queryParams]="{ kindergartenId: kindergartenId() }">
+      הוספת ילד
+    </a>
+  </div>
+
+  @if (pickerOpen()) {
+    <div class="mt-3 pt-3 border-top" id="colorPicker">
+      <div class="small text-body-secondary mb-2">בחרי צבע שיסמן את הגן בכל המסכים:</div>
+      <app-color-picker [value]="themeColor()" (picked)="saveColor($event)" />
+      @if (colorError()) {
+        <div class="alert alert-danger mt-2 mb-0 py-2">לא הצלחנו לשמור את הצבע.</div>
+      }
+    </div>
+  }
+</div>
+
+<div class="d-flex justify-content-end mb-2">
   <div class="form-check form-switch mb-0">
     <input class="form-check-input" type="checkbox" role="switch" id="includeLeft"
            [checked]="includeLeft()" (change)="includeLeft.set($any($event.target).checked)">
     <label class="form-check-label" for="includeLeft">כולל ילדים שעזבו</label>
   </div>
-  <a class="btn btn-primary" routerLink="/children/new" [queryParams]="{ kindergartenId: kindergartenId() }">
-    הוספת ילד
-  </a>
 </div>
 
 @if (failed()) {
@@ -22,7 +47,7 @@
 }
 
 @if (children(); as list) {
-  <div class="card shadow-sm">
+  <div class="card gan-accent shadow-sm overflow-hidden">
     <div class="table-responsive">
       <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
@@ -38,7 +63,7 @@
             <tr>
               <td>
                 <a [routerLink]="['/children', c.id]">{{ c.firstName }} {{ c.lastName }}</a>
-                @if (c.extendedDayNow) { <span class="badge text-bg-info ms-1">עד 16:30</span> }
+                @if (c.extendedDayNow) { <span class="badge rounded-pill gan-badge ms-1">עד 16:30</span> }
               </td>
               <td>{{ c.familyName }}</td>
               <td><span class="ltr">{{ c.startDate | date: 'dd/MM/yyyy' }}</span></td>

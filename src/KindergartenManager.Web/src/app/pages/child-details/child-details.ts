@@ -1,11 +1,12 @@
 import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, input, numberAttribute, signal } from '@angular/core';
+import { Component, DestroyRef, effect, inject, input, numberAttribute, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, combineLatest, debounceTime, of, switchMap } from 'rxjs';
 import { ChargePreview, ChildDetails, ValidationProblem } from '../../core/api.models';
 import { ApiService } from '../../core/api.service';
+import { ThemeService } from '../../core/theme.service';
 
 /** "yyyy-MM" of the current month, for the month picker. */
 function currentMonth(): string {
@@ -47,6 +48,13 @@ export class ChildDetailsPage {
       ),
     ),
   );
+
+  constructor() {
+    // The page takes the shades of the child's kindergarten color.
+    const theme = inject(ThemeService);
+    effect(() => theme.useKindergartenColor(this.child()?.kindergartenColor));
+    inject(DestroyRef).onDestroy(() => theme.reset());
+  }
 
   /** Recalculated by the server's billing rules whenever the month or camp days change. */
   protected readonly preview = toSignal<ChargePreview | null>(

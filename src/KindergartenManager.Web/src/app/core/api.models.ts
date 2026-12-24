@@ -6,6 +6,8 @@ export interface KindergartenSummary {
   name: string;
   address: string | null;
   activeChildren: number;
+  /** "#RRGGBB", or null for the default gold. */
+  themeColor: string | null;
 }
 
 export interface FamilySummary {
@@ -51,6 +53,7 @@ export interface ChildDetails {
   birthDate: string | null;
   kindergartenId: number;
   kindergartenName: string;
+  kindergartenColor: string | null;
   familyId: number;
   familyName: string;
   startDate: string;

@@ -1,18 +1,23 @@
-<h1 class="h3 mb-4">גנים</h1>
+<h1 class="h3 page-title">הגנים שלנו</h1>
 
 @if (failed()) {
   <div class="alert alert-danger">לא הצלחנו לטעון את רשימת הגנים. האם השרת פועל?</div>
 }
 
 @if (kindergartens(); as list) {
-  <div class="row g-3">
+  <div class="row g-4">
     @for (k of list; track k.id) {
       <div class="col-sm-6 col-lg-4">
-        <a class="card h-100 text-decoration-none shadow-sm" [routerLink]="['/kindergartens', k.id]">
-          <div class="card-body">
-            <h2 class="h5 card-title">{{ k.name }}</h2>
-            <p class="card-text text-body-secondary mb-2">{{ k.address }}</p>
-            <span class="badge text-bg-primary">{{ k.activeChildren }} ילדים</span>
+        <a class="card card-ornate gan-card h-100 text-decoration-none shadow-sm" [style]="style(k.themeColor)"
+           [routerLink]="['/kindergartens', k.id]">
+          <div class="gan-band"></div>
+          <div class="card-body d-flex gap-3 align-items-center">
+            <span class="gan-monogram" aria-hidden="true">{{ monogram(k.name) }}</span>
+            <div>
+              <h2 class="h5 card-title mb-1">{{ k.name }}</h2>
+              <p class="card-text text-body-secondary small mb-2">{{ k.address }}</p>
+              <span class="badge rounded-pill gan-badge">{{ k.activeChildren }} ילדים</span>
+            </div>
           </div>
         </a>
       </div>

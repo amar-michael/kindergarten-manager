@@ -20,8 +20,27 @@ public class KindergartensController(AppDbContext db) : ControllerBase
             .Where(k => k.IsActive)
             .OrderBy(k => k.Name)
             .Select(k => new KindergartenSummary(k.Id, k.Name, k.Address,
-                k.Children.Count(c => c.StartDate <= today && (c.EndDate == null || c.EndDate >= today))))
+                k.Children.Count(c => c.StartDate <= today && (c.EndDate == null || c.EndDate >= today)),
+                k.ThemeColor))
             .ToListAsync();
+    }
+
+    /// <summary>
+    /// Sets the color that marks the kindergarten in the screens.
+    /// Later (stage 5) only the general manager and this kindergarten's manager may call it.
+    /// </summary>
+    [HttpPut("{kindergartenId:int}/theme-color")]
+    public async Task<IActionResult> UpdateThemeColor(int kindergartenId, UpdateThemeColorRequest request)
+    {
+        Kindergarten? kindergarten = await db.Kindergartens.FindAsync(kindergartenId);
+        if (kindergarten is null)
+        {
+            return NotFound();
+        }
+
+        kindergarten.ThemeColor = request.ThemeColor?.ToUpperInvariant();
+        await db.SaveChangesAsync();
+        return NoContent();
     }
 
     /// <summary>The children of one kindergarten. By default only those still enrolled.</summary>

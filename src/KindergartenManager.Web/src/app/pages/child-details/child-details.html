@@ -12,14 +12,16 @@
   </nav>
 
   <div class="d-flex align-items-center gap-3 mb-4">
-    <h1 class="h3 mb-0 me-auto">{{ c.firstName }} {{ c.lastName }}</h1>
+    <h1 class="h3 mb-0 me-auto page-title-inline">{{ c.firstName }} {{ c.lastName }}
+      <span class="badge rounded-pill gan-badge align-middle fs-6 ms-2"><span class="gan-dot me-1"></span>{{ c.kindergartenName }}</span>
+    </h1>
     <a class="btn btn-outline-primary" [routerLink]="['/children', c.id, 'edit']">עריכה</a>
   </div>
 
   <div class="row g-4">
     <!-- Details -->
     <div class="col-lg-6">
-      <div class="card shadow-sm h-100">
+      <div class="card gan-accent shadow-sm h-100">
         <div class="card-header fw-semibold">פרטים</div>
         <div class="card-body">
           <dl class="row mb-0">
@@ -41,7 +43,7 @@
 
     <!-- Price and parents -->
     <div class="col-lg-6 d-flex flex-column gap-4">
-      <div class="card shadow-sm">
+      <div class="card gan-accent shadow-sm">
         <div class="card-header fw-semibold">מחיר</div>
         <div class="card-body">
           @if (c.currentPrice; as p) {
@@ -61,14 +63,14 @@
         </div>
       </div>
 
-      <div class="card shadow-sm">
+      <div class="card gan-accent shadow-sm">
         <div class="card-header fw-semibold">הורים</div>
         <ul class="list-group list-group-flush">
           @for (p of c.parents; track p.id) {
             <li class="list-group-item">
               <div class="fw-semibold">
                 {{ p.firstName }} {{ p.lastName }}
-                @if (p.isPrimaryContact) { <span class="badge text-bg-secondary ms-1">איש קשר ראשי</span> }
+                @if (p.isPrimaryContact) { <span class="badge rounded-pill gan-badge ms-1">איש קשר ראשי</span> }
               </div>
               <div class="small text-body-secondary">
                 <span class="ltr">{{ p.phone }}</span>
@@ -84,10 +86,10 @@
 
     <!-- Staying until 16:30 -->
     <div class="col-12">
-      <div class="card shadow-sm">
+      <div class="card gan-accent shadow-sm">
         <div class="card-header fw-semibold d-flex align-items-center gap-2">
           שהייה עד 16:30
-          @if (c.extendedDayNow) { <span class="badge text-bg-info">פעיל החודש</span> }
+          @if (c.extendedDayNow) { <span class="badge rounded-pill gan-badge">פעיל החודש</span> }
         </div>
         <div class="card-body">
           @if (c.extendedDays.length) {
@@ -135,7 +137,7 @@
 
     <!-- Charge preview -->
     <div class="col-12">
-      <div class="card shadow-sm">
+      <div class="card gan-accent shadow-sm">
         <div class="card-header fw-semibold">חיוב חודשי (תצוגה מקדימה)</div>
         <div class="card-body">
           <div class="row g-3 mb-3">
