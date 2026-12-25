@@ -7,8 +7,15 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The Hebrew font of the PDF files (Heebo, SIL Open Font License: OFL.txt) -->
+    <None Include="Resources\Fonts\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MailKit" Version="5.2.0" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
+    <PackageReference Include="QuestPDF" Version="2026.9.2" />
   </ItemGroup>
 
   <ItemGroup>

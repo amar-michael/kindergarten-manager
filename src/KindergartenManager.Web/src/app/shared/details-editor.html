@@ -1,0 +1,143 @@
+<fieldset [disabled]="disabled()">
+  <h3 class="h6 fw-bold mb-3">פרטי הילד</h3>
+  <div class="row g-3 mb-4">
+    <div class="col-sm-6">
+      <label class="form-label" for="childFirst">שם פרטי</label>
+      <input class="form-control" id="childFirst" [value]="details().child.firstName" [class.is-invalid]="error('child.firstName')"
+             (input)="setChild('firstName', $any($event.target).value)">
+      <div class="invalid-feedback">{{ error('child.firstName') }}</div>
+      @if (was('child', 'firstName'); as w) { <div class="form-text text-warning-emphasis">במערכת: {{ w }}</div> }
+    </div>
+    <div class="col-sm-6">
+      <label class="form-label" for="childLast">שם משפחה</label>
+      <input class="form-control" id="childLast" [value]="details().child.lastName" [class.is-invalid]="error('child.lastName')"
+             (input)="setChild('lastName', $any($event.target).value)">
+      <div class="invalid-feedback">{{ error('child.lastName') }}</div>
+      @if (was('child', 'lastName'); as w) { <div class="form-text text-warning-emphasis">במערכת: {{ w }}</div> }
+    </div>
+    <div class="col-sm-6">
+      <label class="form-label" for="childId">מספר זהות <span class="text-body-secondary small">(לא חובה)</span></label>
+      <input class="form-control ltr" id="childId" inputmode="numeric" maxlength="9" [value]="details().child.nationalId ?? ''"
+             [class.is-invalid]="error('child.nationalId')" (input)="setChild('nationalId', $any($event.target).value)">
+      <div class="invalid-feedback">{{ error('child.nationalId') }}</div>
+      @if (was('child', 'nationalId'); as w) { <div class="form-text text-warning-emphasis">במערכת: <span class="ltr">{{ w }}</span></div> }
+    </div>
+    <div class="col-sm-6">
+      <label class="form-label" for="childBirth">תאריך לידה</label>
+      <input class="form-control" id="childBirth" type="date" [value]="details().child.birthDate ?? ''"
+             [class.is-invalid]="error('child.birthDate')" (input)="setChild('birthDate', $any($event.target).value)">
+      <div class="invalid-feedback">{{ error('child.birthDate') }}</div>
+      @if (was('child', 'birthDate'); as w) { <div class="form-text text-warning-emphasis">במערכת: <span class="ltr">{{ w }}</span></div> }
+    </div>
+    <div class="col-sm-6">
+      <label class="form-label" for="childFund">קופת חולים <span class="text-body-secondary small">(לא חובה)</span></label>
+      <input class="form-control" id="childFund" list="healthFunds" maxlength="30" [value]="details().child.healthFund ?? ''"
+             [class.is-invalid]="error('child.healthFund')" (input)="setChild('healthFund', $any($event.target).value)">
+      <datalist id="healthFunds">@for (h of healthFunds; track h) { <option [value]="h"></option> }</datalist>
+      <div class="invalid-feedback">{{ error('child.healthFund') }}</div>
+      @if (was('child', 'healthFund'); as w) { <div class="form-text text-warning-emphasis">במערכת: {{ w }}</div> }
+    </div>
+    <div class="col-sm-6">
+      <span class="form-label d-block">צילום הילד בתמונות שנשלחות להורי הגן</span>
+      <div class="btn-group w-100" role="group" aria-label="אישור צילום">
+        <input type="radio" class="btn-check" name="photo" id="photoYes" [checked]="details().child.photoConsent === true" (change)="setChild('photoConsent', true)">
+        <label class="btn btn-outline-primary" for="photoYes">מאשרים</label>
+        <input type="radio" class="btn-check" name="photo" id="photoNo" [checked]="details().child.photoConsent === false" (change)="setChild('photoConsent', false)">
+        <label class="btn btn-outline-primary" for="photoNo">לא מאשרים</label>
+      </div>
+      @if (error('child.photoConsent'); as e) { <div class="text-danger small mt-1">{{ e }}</div> }
+      @if (was('child', 'photoConsent'); as w) { <div class="form-text text-warning-emphasis">במערכת: {{ w }}</div> }
+    </div>
+    <div class="col-12">
+      <label class="form-label" for="childNotes">בריאות, אלרגיות ודברים שחשוב שנדע <span class="text-body-secondary small">(לא חובה)</span></label>
+      <textarea class="form-control" id="childNotes" rows="2" maxlength="500" [value]="details().child.notes ?? ''"
+                [class.is-invalid]="error('child.notes')" (input)="setChild('notes', $any($event.target).value)"></textarea>
+      <div class="invalid-feedback">{{ error('child.notes') }}</div>
+      @if (was('child', 'notes'); as w) { <div class="form-text text-warning-emphasis">במערכת: {{ w }}</div> }
+    </div>
+  </div>
+
+  @for (p of details().parents; track $index; let i = $index) {
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <h3 class="h6 fw-bold mb-0">{{ i === 0 ? 'הורה (איש קשר ראשי)' : 'הורה נוסף' }}</h3>
+      @if (i > 0) { <button type="button" class="btn btn-sm btn-link text-danger p-0" (click)="removeParent(i)">הסרה</button> }
+    </div>
+    <div class="row g-3 mb-4">
+      <div class="col-sm-6">
+        <label class="form-label" [for]="'pFirst' + i">שם פרטי</label>
+        <input class="form-control" [id]="'pFirst' + i" [value]="p.firstName" [class.is-invalid]="error('parents[' + i + '].firstName')"
+               (input)="setParent(i, 'firstName', $any($event.target).value)">
+        <div class="invalid-feedback">{{ error('parents[' + i + '].firstName') }}</div>
+        @if (was(i, 'firstName'); as w) { <div class="form-text text-warning-emphasis">במערכת: {{ w }}</div> }
+      </div>
+      <div class="col-sm-6">
+        <label class="form-label" [for]="'pLast' + i">שם משפחה</label>
+        <input class="form-control" [id]="'pLast' + i" [value]="p.lastName" [class.is-invalid]="error('parents[' + i + '].lastName')"
+               (input)="setParent(i, 'lastName', $any($event.target).value)">
+        <div class="invalid-feedback">{{ error('parents[' + i + '].lastName') }}</div>
+        @if (was(i, 'lastName'); as w) { <div class="form-text text-warning-emphasis">במערכת: {{ w }}</div> }
+      </div>
+      <div class="col-sm-4">
+        <label class="form-label" [for]="'pId' + i">מספר זהות @if (i > 0) { <span class="text-body-secondary small">(לא חובה)</span> }</label>
+        <input class="form-control ltr" [id]="'pId' + i" inputmode="numeric" maxlength="9" [value]="p.nationalId ?? ''"
+               [class.is-invalid]="error('parents[' + i + '].nationalId')" (input)="setParent(i, 'nationalId', $any($event.target).value)">
+        <div class="invalid-feedback">{{ error('parents[' + i + '].nationalId') }}</div>
+        @if (was(i, 'nationalId'); as w) { <div class="form-text text-warning-emphasis">במערכת: <span class="ltr">{{ w }}</span></div> }
+      </div>
+      <div class="col-sm-4">
+        <label class="form-label" [for]="'pPhone' + i">טלפון @if (i > 0) { <span class="text-body-secondary small">(לא חובה)</span> }</label>
+        <input class="form-control ltr" [id]="'pPhone' + i" type="tel" [value]="p.phone ?? ''"
+               [class.is-invalid]="error('parents[' + i + '].phone')" (input)="setParent(i, 'phone', $any($event.target).value)">
+        <div class="invalid-feedback">{{ error('parents[' + i + '].phone') }}</div>
+        @if (was(i, 'phone'); as w) { <div class="form-text text-warning-emphasis">במערכת: <span class="ltr">{{ w }}</span></div> }
+      </div>
+      <div class="col-sm-4">
+        <label class="form-label" [for]="'pEmail' + i">מייל <span class="text-body-secondary small">(לא חובה)</span></label>
+        <input class="form-control ltr" [id]="'pEmail' + i" type="email" [value]="p.email ?? ''"
+               [class.is-invalid]="error('parents[' + i + '].email')" (input)="setParent(i, 'email', $any($event.target).value)">
+        <div class="invalid-feedback">{{ error('parents[' + i + '].email') }}</div>
+        @if (was(i, 'email'); as w) { <div class="form-text text-warning-emphasis">במערכת: <span class="ltr">{{ w }}</span></div> }
+      </div>
+    </div>
+  }
+  @if (details().parents.length < 2) {
+    <button type="button" class="btn btn-sm btn-outline-secondary mb-4" (click)="addParent()">+ הורה נוסף</button>
+  }
+
+  <h3 class="h6 fw-bold mb-3">כתובת</h3>
+  <div class="mb-4">
+    <label class="visually-hidden" for="address">כתובת</label>
+    <input class="form-control" id="address" placeholder="רחוב, מספר, עיר" maxlength="200" [value]="details().address ?? ''"
+           [class.is-invalid]="error('address')" (input)="setAddress($any($event.target).value)">
+    <div class="invalid-feedback">{{ error('address') }}</div>
+    @if (was('child', 'address'); as w) { <div class="form-text text-warning-emphasis">במערכת: {{ w }}</div> }
+  </div>
+
+  <h3 class="h6 fw-bold mb-1">מורשים לאסוף את הילד</h3>
+  <p class="small text-body-secondary mb-3">מלבד ההורים. הילד יימסר רק להורים ולאנשים שברשימה.</p>
+  @for (p of details().pickups ?? []; track $index; let i = $index) {
+    <div class="row g-2 mb-2 align-items-start">
+      <div class="col-sm-5">
+        <input class="form-control" placeholder="שם" [attr.aria-label]="'שם, מורשה ' + (i + 1)" [value]="p.name"
+               [class.is-invalid]="error('pickups[' + i + '].name')" (input)="setPickup(i, 'name', $any($event.target).value)">
+        <div class="invalid-feedback">{{ error('pickups[' + i + '].name') }}</div>
+      </div>
+      <div class="col-sm-3">
+        <input class="form-control" placeholder="קרבה (סבתא, דוד...)" [attr.aria-label]="'קרבה, מורשה ' + (i + 1)" [value]="p.relation ?? ''"
+               (input)="setPickup(i, 'relation', $any($event.target).value)">
+      </div>
+      <div class="col-sm-3">
+        <input class="form-control ltr" type="tel" placeholder="טלפון" [attr.aria-label]="'טלפון, מורשה ' + (i + 1)" [value]="p.phone"
+               [class.is-invalid]="error('pickups[' + i + '].phone')" (input)="setPickup(i, 'phone', $any($event.target).value)">
+        <div class="invalid-feedback">{{ error('pickups[' + i + '].phone') }}</div>
+      </div>
+      <div class="col-sm-1">
+        <button type="button" class="btn btn-link text-danger p-1" [attr.aria-label]="'הסרת מורשה ' + (i + 1)" (click)="removePickup(i)">✕</button>
+      </div>
+    </div>
+  }
+  @if (was('child', 'pickups'); as w) { <div class="form-text text-warning-emphasis mb-2">במערכת: {{ w }}</div> }
+  @if ((details().pickups ?? []).length < maxPickups) {
+    <button type="button" class="btn btn-sm btn-outline-secondary" (click)="addPickup()">+ מורשה לאיסוף</button>
+  }
+</fieldset>

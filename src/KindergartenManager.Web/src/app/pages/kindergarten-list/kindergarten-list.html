@@ -4,7 +4,7 @@
   <div class="alert alert-danger">לא הצלחנו לטעון את רשימת הגנים. האם השרת פועל?</div>
 }
 
-@if (kindergartens(); as list) {
+<ng-template #cards let-list>
   <div class="row g-4">
     @for (k of list; track k.id) {
       <div class="col-sm-6 col-lg-4">
@@ -21,12 +21,30 @@
           </div>
         </a>
       </div>
-    } @empty {
-      @if (!failed()) {
-        <p class="text-body-secondary">אין גנים פעילים.</p>
-      }
     }
   </div>
+</ng-template>
+
+@if (kindergartens()) {
+  @if (currentYear(); as y) {
+    <p class="text-body-secondary">גנים פעילים בשנת {{ y.name }}. איזה גן פעיל בכל שנה קובעים בדף ההגדרות.</p>
+  }
+  <ng-container *ngTemplateOutlet="cards; context: { $implicit: current() }" />
+  @if (!current().length && !failed()) {
+    <p class="text-body-secondary">אין גנים פעילים השנה.</p>
+  }
+
+  @if (planning().length) {
+    <h2 class="h5 mt-5 mb-3">נפתחים בשנת {{ nextYear()?.name }}</h2>
+    <ng-container *ngTemplateOutlet="cards; context: { $implicit: planning() }" />
+  }
+
+  @if (inactive().length) {
+    <h2 class="h6 mt-5 mb-3 text-body-secondary">לא פעילים</h2>
+    <div class="opacity-75">
+      <ng-container *ngTemplateOutlet="cards; context: { $implicit: inactive() }" />
+    </div>
+  }
 } @else {
   <div class="spinner-border text-primary" role="status"><span class="visually-hidden">טוען...</span></div>
 }

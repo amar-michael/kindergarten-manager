@@ -23,6 +23,18 @@ SQL Server scripts are in [database](database). Run them in order on a local SQL
 | `002_sample_data.sql` | Inserts invented sample data |
 | `003_extended_day.sql` | Adds staying until 16:30 for a monthly addition: a table, a setting and sample data |
 | `004_kindergarten_color.sql` | Adds a theme color to each kindergarten, chosen by its manager |
+| `005_late_pickup.sql` | Replaces "until 16:30" with late pickup tiers per kindergarten, opening hours per day, and late pickup fines |
+| `006_school_years.sql` | Everything by school year: settings, late pickup tiers, opening hours and each child's price; renewal for a new year |
+| `007_registration.sql` | Registration for each school year: a deposit every year, places held until a due date, a maximum number of children, and a waiting list |
+| `008_kindergarten_years.sql` | Which kindergartens are active in each school year |
+| `009_registration_forms.sql` | The registration form (the contract): a form for each school year, digital signing through a personal link, or an uploaded signed copy |
+| `010_inquiries.sql` | Inquiries (parents interested in a kindergarten, a visit with a reminder email), and the details parents fill in the form for the manager to approve |
+| `011_contract_details.sql` | What the contract needs (address, health fund, photo consent, people allowed to pick up, the operator), personal terms, and corrected forms that replace a signed one |
+| `012_contract_rules.sql` | Billing rules from the contract: the late fine for each half hour, and leaving from 1 June is charged until the end of the year (the manager can exempt) |
+| `013_operator_calendar.sql` | The operator's details and signature for the contracts, and the holiday calendar of each school year (general or per kindergarten) |
+| `014_staff_capacity.sql` | The staff of each kindergarten per school year (permanent or filling in); capacity = 6 children per permanent staff member, up to the kindergarten's maximum |
+| `015_staff_share.sql` | Each staff member's share of a position in the kindergarten; the shares add up and only whole positions count |
+| `016_staff_contact.sql` | Contact details of the staff: an email for each employee, and a phone and email for the operator |
 
 ## Business rules and tests
 

@@ -18,6 +18,14 @@
             [attr.aria-expanded]="pickerOpen()" aria-controls="colorPicker">
       <span class="gan-dot me-1"></span> צבע הגן
     </button>
+    @if (currentYear(); as y) {
+      <a class="btn btn-outline-primary" [routerLink]="['/kindergartens', kindergartenId(), 'registration', y.id]">רישום ומקומות</a>
+    }
+    @for (y of renewalYears(); track y.id) {
+      <a class="btn btn-outline-primary" [routerLink]="['/kindergartens', kindergartenId(), 'renewal', y.id]">
+        חידוש לשנת {{ y.name }}
+      </a>
+    }
     <a class="btn btn-primary" routerLink="/children/new" [queryParams]="{ kindergartenId: kindergartenId() }">
       הוספת ילד
     </a>
@@ -33,6 +41,15 @@
     </div>
   }
 </div>
+
+<!-- This month in the kindergarten: holidays and camp days, and today -->
+@if (currentYear(); as y) {
+  <app-month-calendar [kindergartenId]="kindergartenId()" [schoolYearId]="y.id" [startYear]="y.startYear"
+                      (monthChange)="shownMonth.set($event)" />
+  @if (shownMonth(); as m) {
+    <app-month-staff [kindergartenId]="kindergartenId()" [schoolYearId]="y.id" [month]="m" />
+  }
+}
 
 <div class="d-flex justify-content-end mb-2">
   <div class="form-check form-switch mb-0">
@@ -63,7 +80,9 @@
             <tr>
               <td>
                 <a [routerLink]="['/children', c.id]">{{ c.firstName }} {{ c.lastName }}</a>
-                @if (c.extendedDayNow) { <span class="badge rounded-pill gan-badge ms-1">עד 16:30</span> }
+                @if (c.latePickupNow; as tier) { <span class="badge rounded-pill gan-badge ms-1">יציאה מאוחרת · {{ tier }}</span> }
+                @if (c.needsRenewal) { <span class="badge rounded-pill text-bg-warning ms-1">ממתין לחידוש</span> }
+                @if (c.status === 'Pending') { <span class="badge rounded-pill text-bg-warning ms-1">ממתין להשלמת רישום</span> }
               </td>
               <td>{{ c.familyName }}</td>
               <td><span class="ltr">{{ c.startDate | date: 'dd/MM/yyyy' }}</span></td>

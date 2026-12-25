@@ -1,0 +1,93 @@
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+  <h1 class="h3 page-title mb-0">פניות</h1>
+  @if (!adding()) { <button class="btn btn-primary" type="button" (click)="startAdding()">+ פנייה חדשה</button> }
+</div>
+<p class="text-body-secondary">
+  הורים שמתעניינים בגן: מהשיחה הראשונה, דרך ביקור בגן (ההורים מקבלים תזכורת במייל יום לפני) וטופס רישום, ועד שהילד נקלט.
+</p>
+
+@if (error(); as e) { <div class="alert alert-danger">{{ e }}</div> }
+
+@if (adding()) {
+  <section class="card gan-accent shadow-sm mb-4">
+    <div class="card-header">פנייה חדשה</div>
+    <div class="card-body">
+      <app-inquiry-fields [inquiry]="draft()" (inquiryChange)="draft.set($event)" [errors]="fieldErrors()" />
+      <div class="d-flex gap-2 mt-3">
+        <button class="btn btn-primary" type="button" (click)="save()" [disabled]="saving()">שמירה</button>
+        <button class="btn btn-outline-secondary" type="button" (click)="adding.set(false)">ביטול</button>
+      </div>
+    </div>
+  </section>
+}
+
+@if (upcomingVisits().length) {
+  <section class="card gan-accent shadow-sm mb-4">
+    <div class="card-header">ביקורים קרובים</div>
+    <ul class="list-group list-group-flush">
+      @for (i of upcomingVisits(); track i.id) {
+        <li class="list-group-item d-flex flex-wrap gap-3 align-items-center">
+          <span class="fw-semibold ltr">{{ i.visitAt | date: 'EEEE dd/MM HH:mm' : undefined : 'he' }}</span>
+          <a [routerLink]="['/inquiries', i.id]">{{ i.parentName }}</a>
+          <span class="text-body-secondary small">{{ i.kindergartenName }}</span>
+          @if (i.visitReminderSentAt) { <span class="small text-success">✓ נשלחה תזכורת</span> }
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+<div class="form-check form-switch mb-2">
+  <input class="form-check-input" type="checkbox" role="switch" id="closed" [checked]="includeClosed()"
+         (change)="toggleClosed($any($event.target).checked)">
+  <label class="form-check-label" for="closed">כולל פניות סגורות (נרשמו או לא רלוונטיות)</label>
+</div>
+
+@if (statusFilter(); as s) {
+  <div class="d-flex align-items-center gap-2 mb-2">
+    <span class="small text-body-secondary">מוצגות רק פניות בשלב</span>
+    <span class="badge rounded-pill text-bg-light border">{{ statusText[s] }}</span>
+    <a class="small" routerLink="/inquiries">הצגת כל הפניות</a>
+  </div>
+}
+
+@if (shown(); as list) {
+  @if (list.length) {
+    <div class="table-responsive card gan-accent shadow-sm">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>הורה</th>
+            <th>ילד</th>
+            <th>גן ושנה</th>
+            <th>שלב</th>
+            <th>הצעד הבא</th>
+            <th>התקבלה</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (i of list; track i.id) {
+            <tr>
+              <td><a [routerLink]="['/inquiries', i.id]" class="fw-semibold">{{ i.parentName }}</a>
+                <div class="small text-body-secondary ltr text-end">{{ i.phone ?? i.email }}</div></td>
+              <td>{{ i.childName ?? '—' }}</td>
+              <td><span class="gan-dot" [style.background]="i.kindergartenColor"></span> {{ i.kindergartenName }}
+                <div class="small text-body-secondary">{{ i.schoolYearName }}</div></td>
+              <td><span class="badge rounded-pill" [class.gan-badge]="i.status === 'Converted'"
+                        [class.text-bg-light]="i.status !== 'Converted'" [class.border]="i.status !== 'Converted'">{{ statusText[i.status] }}</span></td>
+              <td [class.text-warning-emphasis]="i.formNeedsReview" [class.fw-semibold]="i.formNeedsReview">
+                {{ nextStep(i) }}
+                @if (i.status === 'VisitScheduled' && i.visitAt) { <span class="ltr">{{ i.visitAt | date: 'dd/MM HH:mm' }}</span> }
+              </td>
+              <td class="small"><span class="ltr">{{ i.createdAt | date: 'dd/MM/yyyy' }}</span></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <div class="alert alert-light border">{{ statusFilter() ? 'אין פניות בשלב הזה.' : 'אין פניות פתוחות.' }}</div>
+  }
+} @else {
+  <div class="spinner-border text-primary" role="status"><span class="visually-hidden">טוען...</span></div>
+}

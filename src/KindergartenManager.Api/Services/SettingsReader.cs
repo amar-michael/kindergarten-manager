@@ -6,25 +6,24 @@ using Microsoft.EntityFrameworkCore;
 namespace KindergartenManager.Api.Services;
 
 /// <summary>
-/// Reads the Settings table as it was on a given date. A kindergarten's own
-/// value wins over the general one (KindergartenId NULL); among those, the
-/// latest ValidFrom wins.
+/// Reads the Settings table for a school year. A kindergarten's own value wins
+/// over the general one (KindergartenId NULL).
 /// </summary>
-public class SettingsReader(AppDbContext db)
+public class SettingsReader(AppDbContext db, SchoolYears years)
 {
-    public async Task<IReadOnlyDictionary<string, string>> GetAsync(DateOnly date, int? kindergartenId)
+    /// <summary>The settings of the school year that contains the date. Throws if that year was not opened.</summary>
+    public async Task<IReadOnlyDictionary<string, string>> GetAsync(DateOnly date, int? kindergartenId) =>
+        await GetForYearAsync((await years.ForDateAsync(date)).Id, kindergartenId);
+
+    public async Task<IReadOnlyDictionary<string, string>> GetForYearAsync(int schoolYearId, int? kindergartenId)
     {
-        var rows = await db.Settings
-            .Where(s => s.ValidFrom <= date && (s.KindergartenId == null || s.KindergartenId == kindergartenId))
+        var rows = await db.Settings.AsNoTracking()
+            .Where(s => s.SchoolYearId == schoolYearId && (s.KindergartenId == null || s.KindergartenId == kindergartenId))
             .ToListAsync();
 
         return rows
             .GroupBy(s => s.SettingKey)
-            .ToDictionary(
-                g => g.Key,
-                g => g.OrderByDescending(s => s.KindergartenId.HasValue)
-                      .ThenByDescending(s => s.ValidFrom)
-                      .First().SettingValue);
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(s => s.KindergartenId.HasValue).First().SettingValue);
     }
 
     public async Task<BillingSettings> GetBillingSettingsAsync(DateOnly date, int kindergartenId)
@@ -40,7 +39,10 @@ public class SettingsReader(AppDbContext db)
             AdaptationHourRate = Number(values, "Billing.AdaptationHourRate"),
             LateStartDay = (int)Number(values, "Billing.LateStartDay"),
             CampDayPrice = Number(values, "Billing.CampDayPrice"),
-            ExtendedDayPrice = Number(values, "Billing.ExtendedDayPrice"),
+            LateFineAmount = Number(values, "Billing.LateFineAmount"),
+            LateFineGraceMinutes = (int)Number(values, "Billing.LateFineGraceMinutes"),
+            LateFineBlockMinutes = (int)Number(values, "Billing.LateFineBlockMinutes"),
+            NoRefundFromMonth = (int)Number(values, "Billing.NoRefundFromMonth"),
             AugustPercentByStartMonth = augustPercents,
             AugustRounding = Number(values, "Billing.AugustRounding"),
         };

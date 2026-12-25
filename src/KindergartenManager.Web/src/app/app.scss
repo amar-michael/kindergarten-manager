@@ -1,0 +1,15 @@
+
+/* A number next to a menu item: open inquiries, or inquiries in a step */
+.side-count {
+  min-width: 1.5rem; padding: 0 0.4rem; border-radius: 1rem; text-align: center;
+  font-size: 0.75rem; line-height: 1.35rem; background: var(--theme-100, #f6edd5); color: var(--theme-700, #6b5620);
+}
+.side-count-attention { background: #f5d48a; color: #6b4a00; font-weight: 700; }
+.side-empty { opacity: 0.55; }
+.side-sub { display: flex; align-items: center; gap: 0.45rem; }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: #b9b2a3; }
+.status-New { background: #3b6fb6; }
+.status-VisitScheduled { background: #8e6fb5; }
+.status-Visited { background: #5e9c8f; }
+.status-FormSent { background: #c9a13b; }
+.status-FormReturned { background: #d9822b; }

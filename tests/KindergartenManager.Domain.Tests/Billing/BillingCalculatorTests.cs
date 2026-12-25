@@ -67,6 +67,17 @@ public class BillingCalculatorTests
     // ---------- 4.2 First payment ----------
 
     [Fact]
+    public void A_renewal_deposit_is_deducted_from_september_of_its_year()
+    {
+        // The child started a year earlier; the deposit was paid on renewal for 2027.
+        var child = new Enrollment(new DateOnly(2026, 9, 1), Deposit: 500m, DepositFromMonth: new DateOnly(2027, 9, 1));
+
+        Assert.Equal(3400m, Total(Charge(child, 2027, 9)));
+        Assert.Equal(3900m, Total(Charge(child, 2027, 10)));
+        Assert.DoesNotContain(Charge(child, 2027, 6), l => l.Type == ChargeLineType.Deposit);
+    }
+
+    [Fact]
     public void Starting_up_to_the_20th_pays_the_month_minus_the_deposit()
     {
         var child = new Enrollment(new DateOnly(2026, 11, 20), Deposit: 500m);

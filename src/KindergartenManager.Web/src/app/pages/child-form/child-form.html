@@ -71,6 +71,13 @@
           <label class="form-label" for="endDate">תאריך עזיבה</label>
           <input class="form-control" type="date" id="endDate" formControlName="endDate" [class.is-invalid]="invalid('endDate')">
           <div class="invalid-feedback">{{ serverErrors()['endDate']?.[0] }}</div>
+          @if (leavesLateInYear()) {
+            <div class="form-text">לפי החוזה, ילד שעוזב מ-1 ביוני משלם עד סוף שנת הלימודים.</div>
+            <div class="form-check mt-1">
+              <input class="form-check-input" type="checkbox" id="noRefundExempt" formControlName="noRefundExempt">
+              <label class="form-check-label" for="noRefundExempt">פטור: לחייב רק עד תאריך העזיבה</label>
+            </div>
+          }
         </div>
       }
 
@@ -85,6 +92,13 @@
         <div class="col-md-4">
           <label class="form-label" for="deposit">מקדמה</label>
           <input class="form-control" type="number" min="0" id="deposit" formControlName="deposit">
+          @if (!isEdit()) {
+            <div class="form-check mt-1">
+              <input class="form-check-input" type="checkbox" id="depositPaid" formControlName="depositPaid">
+              <label class="form-check-label small" for="depositPaid">המקדמה כבר שולמה</label>
+            </div>
+            <div class="form-text">הילד רשום אחרי תשלום המקדמה וחתימה על טופס הרישום. עד אז המקום שמור לו עד תאריך היעד. אם הגן מלא, הילד נכנס לרשימת ההמתנה.</div>
+          }
         </div>
         <div class="col-md-4">
           <label class="form-label" for="basePrice">מחיר בסיס</label>
@@ -99,12 +113,16 @@
             <option value="Percent">אחוזים</option>
           </select>
         </div>
-        <div class="col-md-4 d-flex align-items-end">
-          <div class="form-check mb-2">
-            <input class="form-check-input" type="checkbox" id="extendedDay" formControlName="extendedDay">
-            <label class="form-check-label" for="extendedDay">נשאר עד 16:30 (תוספת חודשית, בלי הנחה)</label>
+        @if (!isEdit()) {
+          <div class="col-md-4">
+            <label class="form-label" for="latePickupOptionId">יציאה מאוחרת</label>
+            <select class="form-select" id="latePickupOptionId" formControlName="latePickupOptionId">
+              <option [ngValue]="null">בלי</option>
+              @for (o of tiers(); track o.id) { <option [ngValue]="o.id">{{ tierLabel(o) }}</option> }
+            </select>
+            <div class="form-text">תוספת חודשית, בלי הנחה.</div>
           </div>
-        </div>
+        }
         @if (form.controls.discountType.value !== 'None') {
           <div class="col-md-4">
             <label class="form-label" for="discountValue">{{ form.controls.discountType.value === 'Percent' ? 'אחוז הנחה' : 'סכום הנחה' }}</label>

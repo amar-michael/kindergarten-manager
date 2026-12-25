@@ -1,0 +1,148 @@
+<div class="card card-ornate gan-accent shadow-sm mt-4" collapsible="settings-calendar">
+  <div class="card-header d-flex flex-wrap align-items-center gap-2">
+    <span>לוח חופשות {{ yearName() }}{{ kindergartenId() !== null ? ' · ' + kindergartenName() : '' }}</span>
+    @if (calendar(); as c) {
+      @if (c.approvedAt && !c.changedSinceApproval) { <span class="badge text-bg-success">אושר ונשלח</span> }
+      @else if (c.changedSinceApproval) { <span class="badge text-bg-warning">שונה מאז השליחה</span> }
+      @else if (c.events.length) { <span class="badge text-bg-secondary">טרם אושר</span> }
+    }
+  </div>
+  <div class="card-body">
+    @if (calendar(); as c) {
+      @if (kindergartenId() !== null) {
+        @if (c.isOwn) {
+          <p class="small text-muted mb-2">לגן הזה לוח נפרד. הלוח הכללי לא משפיע עליו.
+            @if (!confirmBackToGeneral()) {
+              <button type="button" class="btn btn-sm btn-link p-0 align-baseline" (click)="confirmBackToGeneral.set(true)">חזרה ללוח הכללי</button>
+            } @else {
+              <span class="text-danger">הלוח של הגן יימחק.</span>
+              <button type="button" class="btn btn-sm btn-danger py-0" (click)="backToGeneral()" [disabled]="busy()">כן, חזרה לכללי</button>
+              <button type="button" class="btn btn-sm btn-link py-0" (click)="confirmBackToGeneral.set(false)">ביטול</button>
+            }
+          </p>
+        } @else {
+          <div class="alert alert-light border small d-flex flex-wrap align-items-center gap-2">
+            <span>הגן משתמש בלוח הכללי. משנים אותו בהגדרות הכלליות, או יוצרים לגן לוח נפרד (העתק של הכללי).</span>
+            <button type="button" class="btn btn-sm btn-outline-primary" (click)="makeOwn()" [disabled]="busy()">לוח נפרד לגן הזה</button>
+          </div>
+        }
+      } @else if (c.kindergartens.length) {
+        <p class="small text-muted mb-2">הלוח הכללי, לגנים: {{ c.kindergartens.join(', ') }}.</p>
+      }
+
+      @if (c.events.length) {
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-2">
+            <thead><tr><th>תאריכים</th><th>מה</th><th>סוג</th><th></th></tr></thead>
+            <tbody>
+              @for (e of c.events; track e.id) {
+                <tr>
+                  <td class="text-nowrap small">{{ dateRange(e.fromDate, e.toDate) }}</td>
+                  <td>{{ e.title }} @if (e.notes) { <span class="small text-muted">· {{ e.notes }}</span> }</td>
+                  <td><span class="badge calendar-kind" [class]="'calendar-kind calendar-' + e.kind">{{ kindText[e.kind] }}</span></td>
+                  <td class="text-end text-nowrap">
+                    @if (editable()) {
+                      <button type="button" class="btn btn-edit btn-edit-sm" (click)="edit(e)"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2 12.5V14h1.5l8.2-8.2-1.5-1.5L2 12.5zm11.7-7.4a.9.9 0 000-1.3l-1-1a.9.9 0 00-1.3 0l-.9.9 1.5 1.5.7-.1z" fill="currentColor"/></svg> עריכה</button>
+                      <button type="button" class="btn btn-sm btn-link text-danger py-0" (click)="remove(e)" [disabled]="busy()">מחיקה</button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="text-muted">עוד אין חופשות וימי קייטנה לשנה הזו.</p>
+      }
+
+      @if (editingId() !== null) {
+        <div class="border rounded p-3 mb-3 bg-light">
+          <div class="row g-2">
+            <div class="col-md-3">
+              <label class="form-label small" for="calKind">סוג</label>
+              <select class="form-select form-select-sm" id="calKind" [value]="draft().kind" (change)="set('kind', $any($event.target).value)">
+                @for (k of kinds; track k[0]) { <option [value]="k[0]">{{ k[1] }}</option> }
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small" for="calTitle">שם</label>
+              <input class="form-control form-control-sm" id="calTitle" maxlength="100" placeholder="למשל: חנוכה" [value]="draft().title" (input)="set('title', $any($event.target).value)">
+            </div>
+            <div class="col-6 col-md-2">
+              <label class="form-label small" for="calFrom">מתאריך</label>
+              <input class="form-control form-control-sm" type="date" id="calFrom" [value]="draft().fromDate" (input)="set('fromDate', $any($event.target).value)">
+            </div>
+            <div class="col-6 col-md-2">
+              <label class="form-label small" for="calTo">עד תאריך</label>
+              <input class="form-control form-control-sm" type="date" id="calTo" [value]="draft().toDate ?? ''" (input)="set('toDate', $any($event.target).value)">
+              <div class="form-text">ריק = יום אחד</div>
+            </div>
+            <div class="col-md-11">
+              <label class="form-label small" for="calNotes">הערה (לא חובה)</label>
+              <input class="form-control form-control-sm" id="calNotes" maxlength="200" placeholder="למשל: סיום ב-13:00, בהרשמה מראש" [value]="draft().notes ?? ''" (input)="set('notes', $any($event.target).value)">
+            </div>
+          </div>
+          <div class="mt-2 d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-primary" (click)="saveEvent()" [disabled]="busy()">שמירה</button>
+            <button type="button" class="btn btn-sm btn-link" (click)="editingId.set(null)">ביטול</button>
+          </div>
+        </div>
+      }
+
+      @if (error(); as e) { <div class="alert alert-danger">{{ e }}</div> }
+      @if (result(); as r) { <div class="alert alert-success">{{ r }}</div> }
+      @if (c.changedSinceApproval) {
+        <div class="alert alert-warning small">הלוח שונה מאז שנשלח ב-{{ c.sentAt | date: 'dd/MM/yyyy' }}. אחרי הבדיקה אפשר לאשר ולשלוח שוב.</div>
+      } @else if (c.approvedAt) {
+        <p class="small text-muted">אושר ונשלח ב-{{ c.sentAt | date: 'dd/MM/yyyy HH:mm' }}, ב-{{ c.sentCount }} מיילים. הלוח מצורף גם לכל טופס רישום שנשלח מעכשיו.</p>
+      }
+
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        @if (editable() && editingId() === null) {
+          <button type="button" class="btn btn-sm btn-outline-primary" (click)="add()">+ הוספת חופשה או קייטנה</button>
+        }
+        @if (c.events.length) {
+          <a class="btn btn-sm btn-outline-secondary" [href]="pdfUrl()" target="_blank" rel="noopener">הורדת הלוח (PDF)</a>
+          @if (editable()) {
+            @if (!confirmApprove()) {
+              <button type="button" class="btn btn-sm btn-primary" (click)="confirmApprove.set(true)" [disabled]="busy()">
+                {{ c.approvedAt ? 'אישור ושליחה מחדש להורים' : 'אישור ושליחה להורים' }}</button>
+            } @else {
+              <span class="small">לשלוח את הלוח במייל ל-{{ c.familyCount }} משפחות? כדאי לפתוח קודם את ה-PDF ולבדוק.</span>
+              <button type="button" class="btn btn-sm btn-success" (click)="approve()" [disabled]="busy()">כן, הלוח תקין, לשלוח</button>
+              <button type="button" class="btn btn-sm btn-link" (click)="confirmApprove.set(false)">ביטול</button>
+            }
+          }
+          @if (!recipients()) {
+            <button type="button" class="btn btn-sm btn-link" (click)="showRecipients()">שליחה בוואטסאפ</button>
+          }
+        }
+      </div>
+
+      @if (recipients(); as r) {
+        <div class="mt-3">
+          <div class="small text-muted mb-2">כל כפתור פותח וואטסאפ עם הודעה מוכנה (התאריכים כטקסט), ושולחים בלחיצה. בוואטסאפ אי אפשר לצרף את קובץ ה-PDF דרך קישור.</div>
+          <ul class="list-group list-group-flush">
+            @for (f of r.families; track f.familyId) {
+              <li class="list-group-item px-0 d-flex flex-wrap align-items-center gap-2">
+                <span class="fw-semibold">{{ f.familyName }}</span>
+                <span class="small text-muted">{{ f.children }} · {{ f.kindergartenName }}</span>
+                <span class="ms-auto d-flex flex-wrap gap-1">
+                  @for (p of f.parents; track $index) {
+                    @if (p.whatsAppLink) {
+                      <a class="btn btn-sm btn-outline-success" [href]="p.whatsAppLink" target="_blank" rel="noopener">וואטסאפ ל{{ p.name }}</a>
+                    } @else {
+                      <span class="small text-muted">{{ p.name }}: אין טלפון</span>
+                    }
+                  }
+                </span>
+              </li>
+            } @empty {
+              <li class="list-group-item px-0 text-muted">אין עדיין ילדים רשומים בשנה הזו.</li>
+            }
+          </ul>
+        </div>
+      }
+    }
+  </div>
+</div>

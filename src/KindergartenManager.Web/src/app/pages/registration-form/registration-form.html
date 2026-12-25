@@ -1,0 +1,277 @@
+@if (form(); as f) {
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+      @if (f.inquiryId) {
+        <li class="breadcrumb-item"><a routerLink="/inquiries">פניות</a></li>
+        <li class="breadcrumb-item"><a [routerLink]="['/inquiries', f.inquiryId]">{{ f.inquiryId && !f.childId ? f.name : 'הפנייה' }}</a></li>
+      } @else {
+        <li class="breadcrumb-item"><a routerLink="/kindergartens">גנים</a></li>
+      }
+      @if (f.childId) { <li class="breadcrumb-item"><a [routerLink]="['/children', f.childId]">{{ f.name }}</a></li> }
+      <li class="breadcrumb-item active">טופס רישום {{ f.schoolYearName }}</li>
+    </ol>
+  </nav>
+
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 no-print">
+    <h1 class="h3 page-title mb-0">טופס רישום · {{ f.name }} · {{ f.schoolYearName }}</h1>
+    <div class="d-flex gap-2">
+      @if (f.needsReview) { <span class="badge rounded-pill text-bg-warning fs-6">ממתין לבדיקת הפרטים</span> }
+      <span class="badge rounded-pill fs-6" [class.gan-badge]="f.state === 'Signed'" [class.text-bg-light]="f.state !== 'Signed'"
+            [class.border]="f.state !== 'Signed'">{{ stateText[f.state] }}</span>
+    </div>
+  </div>
+
+  @if (error(); as e) {
+    <div class="alert alert-danger alert-dismissible no-print">
+      {{ e }} <button type="button" class="btn-close" aria-label="סגירה" (click)="error.set(null)"></button>
+    </div>
+  }
+
+  @if (f.replacedAt) {
+    <div class="alert alert-secondary no-print">
+      זהו טופס קודם. ב-<span class="ltr">{{ f.replacedAt | date: 'dd/MM/yyyy' }}</span> הוא הוחלף בטופס מתוקן.
+      <a [routerLink]="['/forms', f.replacedByFormId]">לטופס הנוכחי</a>
+    </div>
+  } @else if (f.outdated) {
+    <div class="alert alert-warning no-print">
+      <div class="fw-semibold mb-1">
+        הטופס לא מעודכן: מאז שמולא השתנו פרטים בשנת הלימודים, בהנחה, בתנאים או בנוסח הטופס.
+      </div>
+      <div class="small mb-2">כך ייראו השורות שהשתנו:</div>
+      <ul class="small mb-2">@for (l of f.changedLines; track $index) { <li>{{ l }}</li> }</ul>
+      @if (f.state === 'Signed') {
+        <div class="small">ההורים חתמו על הנוסח הקודם. כדי שהשינוי יחייב, שולחים להם טופס מתוקן לחתימה (בכרטיס "תנאים אישיים וטופס מתוקן").</div>
+      } @else {
+        <button class="btn btn-sm btn-warning" type="button" (click)="refresh()" [disabled]="busy()">עדכון הטופס לפרטים הנוכחיים</button>
+        <span class="small ms-2">הקישור של ההורים ממשיך לעבוד ויציג את הנוסח המעודכן.</span>
+      }
+    </div>
+  }
+
+  <div class="row g-4">
+    <!-- Actions -->
+    <div class="col-lg-4 order-lg-2 no-print">
+      <!-- Downloading the form as a PDF -->
+      <div class="card gan-accent shadow-sm mb-4">
+        <div class="card-header">הורדת הטופס</div>
+        <div class="card-body">
+          <a class="btn btn-primary w-100 mb-2" [href]="pdfUrl(f.id, false)" target="_blank" rel="noopener">
+            הורדת טופס הרישום (PDF){{ f.signedAt && !f.replacedAt ? ', כפי שנחתם' : '' }}</a>
+          @if (!f.replacedAt && (f.signedAt || f.outdated)) {
+            <a class="btn btn-outline-primary w-100 mb-1" [href]="pdfUrl(f.id, true)" target="_blank" rel="noopener">הורדת טופס מעודכן (PDF)</a>
+            <div class="small text-body-secondary">לפי הפרטים של היום: גן, מחיר, הנחה ותנאים אישיים. בלי חתימת ההורים.</div>
+          } @else if (!f.content) {
+            <div class="small text-body-secondary">ההורים עוד לא מילאו פרטים, ולכן הטופס יוצא עם הפרטים שכבר במערכת.</div>
+          }
+          @if (f.content) {
+            <button class="btn btn-link btn-sm w-100 mt-1" type="button" (click)="print()">הדפסת הדף</button>
+          }
+        </div>
+      </div>
+      @if (!f.replacedAt) {
+        <div class="card gan-accent shadow-sm mb-4" [class.border-warning]="f.outdated && f.state === 'Signed'">
+          <div class="card-header">{{ f.state === 'Signed' ? 'תנאים אישיים וטופס מתוקן' : 'תנאים אישיים' }}</div>
+          <div class="card-body">
+            <p class="small text-body-secondary">
+              תנאים שחלים רק על הילד הזה, למשל הנחה שסוכמה עם המשפחה. הם מופיעים בטופס בסעיף "תנאים אישיים".
+              ההנחה עצמה נקבעת בכרטיס הילד, והטופס מתעדכן לפיה.
+            </p>
+            <label class="visually-hidden" for="terms">תנאים אישיים</label>
+            <textarea class="form-control mb-2" id="terms" rows="3" maxlength="1000" [(ngModel)]="terms" placeholder="אין"></textarea>
+            @if (f.state === 'Signed') {
+              <p class="small text-body-secondary">
+                הטופס כבר נחתם. טופס מתוקן נשלח להורים עם אותם פרטים והתנאים המעודכנים, והם חותמים שוב. הטופס החתום נשמר בהיסטוריה.
+              </p>
+              <button class="btn w-100" [class.btn-primary]="f.outdated || terms.trim() !== (f.personalTerms ?? '')"
+                      [class.btn-outline-primary]="!f.outdated && terms.trim() === (f.personalTerms ?? '')"
+                      type="button" (click)="amend()" [disabled]="busy()">שליחת טופס מתוקן לחתימה</button>
+            } @else {
+              <button class="btn btn-outline-primary w-100" type="button" (click)="saveTerms()"
+                      [disabled]="busy() || terms.trim() === (f.personalTerms ?? '')">שמירה</button>
+            }
+          </div>
+        </div>
+      }
+
+      @if (f.history.length) {
+        <div class="card shadow-sm mb-4">
+          <div class="card-header">טפסים קודמים</div>
+          <ul class="list-group list-group-flush">
+            @for (h of f.history; track h.id) {
+              <li class="list-group-item small">
+                <a [routerLink]="['/forms', h.id]">טופס שנחתם ב-<span class="ltr">{{ h.signedAt | date: 'dd/MM/yyyy' }}</span></a>
+                <span class="text-body-secondary">· הוחלף ב-<span class="ltr">{{ h.replacedAt | date: 'dd/MM/yyyy' }}</span></span>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+
+      @if (f.state !== 'Signed' && !f.replacedAt) {
+        <div class="card gan-accent shadow-sm mb-4">
+          <div class="card-header">שליחה להורים</div>
+          <div class="card-body">
+            <p class="small text-body-secondary">
+              ההורים מקבלים מייל עם קישור אישי: ממלאים את פרטי הילד וההורים, קוראים את הטופס וחותמים.
+              @if (f.sentAt) { שליחה חוזרת יוצרת קישור חדש, והקישור הקודם מפסיק לעבוד. }
+            </p>
+            <label class="form-label small" for="email">כתובת לשליחה</label>
+            <input class="form-control mb-2 ltr" id="email" type="email" [(ngModel)]="otherEmail"
+                   [placeholder]="f.suggestedEmail ?? 'אין מייל בפרטים'">
+            <button class="btn btn-primary w-100" type="button" (click)="send()" [disabled]="busy()">
+              {{ f.sentAt ? 'שליחה חוזרת' : 'שליחה להורים' }}
+            </button>
+            @if (sent(); as s) {
+              <ng-container *ngTemplateOutlet="sentNote; context: { $implicit: s }" />
+            } @else if (f.sentAt) {
+              <div class="small text-body-secondary mt-3">
+                נשלח ב-<span class="ltr">{{ f.sentAt | date: 'dd/MM/yyyy HH:mm' }}</span> ל-<span class="ltr">{{ f.sentTo }}</span>.
+                @if (f.linkExpiresAt) { הקישור תקף עד <span class="ltr">{{ f.linkExpiresAt | date: 'dd/MM/yyyy' }}</span>. }
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      @if (!f.replacedAt) {
+      <div class="card gan-accent shadow-sm mb-4">
+        <div class="card-header">{{ f.fileName ? 'עותק חתום' : 'העלאת טופס חתום על נייר' }}</div>
+        <div class="card-body">
+          @if (f.fileName) { <a class="d-block mb-2" [href]="fileUrl()" target="_blank" rel="noopener">{{ f.fileName }}</a> }
+          <p class="small text-body-secondary">
+            ההורים חתמו על נייר? מעלים כאן סריקה (PDF או תמונה, עד 10MB). הטופס נחשב חתום, ואת הפרטים מקלידים מהטופס ומאשרים.
+          </p>
+          <input #file class="form-control form-control-sm" type="file" accept="application/pdf,image/png,image/jpeg"
+                 aria-label="קובץ הטופס החתום" (change)="upload(file)" [disabled]="busy()">
+        </div>
+      </div>
+      }
+
+    </div>
+
+    <div class="col-lg-8 order-lg-1">
+      <!-- The details: checking and approving -->
+      @if (!f.replacedAt && review(); as d) {
+        <section class="card gan-accent shadow-sm mb-4 no-print" [class.border-warning]="f.needsReview">
+          <div class="card-header d-flex flex-wrap align-items-center gap-2">
+            הפרטים
+            @if (f.detailsAppliedAt) {
+              <span class="badge rounded-pill gan-badge">נקלטו ב-<span class="ltr">{{ f.detailsAppliedAt | date: 'dd/MM/yyyy' }}</span></span>
+            } @else if (f.detailsSubmittedAt) {
+              <span class="small text-body-secondary">ההורים מילאו ב-<span class="ltr">{{ f.detailsSubmittedAt | date: 'dd/MM/yyyy HH:mm' }}</span></span>
+            }
+          </div>
+          <div class="card-body">
+            @if (applied()) {
+              <div class="alert alert-success">
+                @if (f.childId && f.inquiryId) {
+                  הפרטים נקלטו ונוצר ילד חדש: <a [routerLink]="['/children', f.childId]">{{ f.name }}</a>.
+                  המקום שמור לו עד תאריך היעד, או שהוא ברשימת ההמתנה אם הגן מלא.
+                } @else {
+                  הפרטים עודכנו במערכת.
+                }
+              </div>
+            }
+            <p class="small text-body-secondary">
+              @if (f.current) { שדה שהשתנה מסומן, ומתחתיו מה שיש היום במערכת. }
+              בודקים, מתקנים אם צריך, ומאשרים.
+              @if (isInquiry()) { באישור נוצרים המשפחה, הילד וההרשמה לשנת {{ f.schoolYearName }}. }
+            </p>
+            <app-details-editor [details]="d" (detailsChange)="review.set($event)" [compare]="f.current" [disabled]="busy()" />
+            <div class="d-flex flex-wrap align-items-end gap-3 mt-4">
+              @if (isInquiry()) {
+                <div>
+                  <label class="form-label small" for="startDate">תאריך התחלה בגן</label>
+                  <input class="form-control" id="startDate" type="date" [min]="f.yearFirstDay" [max]="f.yearLastDay"
+                         [value]="startDate()" (input)="startDate.set($any($event.target).value)">
+                </div>
+              }
+              <button class="btn btn-primary" type="button" (click)="apply()" [disabled]="busy()">
+                {{ isInquiry() ? 'קליטה ויצירת ילד' : f.detailsAppliedAt ? 'עדכון שוב במערכת' : 'אישור ועדכון במערכת' }}
+              </button>
+            </div>
+          </div>
+        </section>
+      } @else if (f.signMethod === 'Upload' && !f.detailsAppliedAt) {
+        <div class="alert alert-warning no-print">
+          הועלה טופס חתום. יש להקליד ממנו את הפרטים ולאשר.
+          <button class="btn btn-sm btn-warning ms-2" type="button" (click)="startReview(f)">הקלדת הפרטים</button>
+        </div>
+      }
+
+      <!-- The form -->
+      @if (f.content) {
+        <article class="card card-ornate gan-accent shadow-sm">
+          <div class="card-body p-4">
+            <div class="small text-body-secondary mb-1">{{ f.kindergartenName }}</div>
+            <h2 class="h4 page-title mb-3">{{ f.title }}</h2>
+            <app-form-text [content]="f.content" />
+
+            @if (f.operatorSignature) {
+              <div class="mt-4 small text-body-secondary">חתימת המפעילה{{ f.operatorName ? ', ' + f.operatorName : '' }}</div>
+              <img [src]="f.operatorSignature" alt="חתימת המפעילה" class="signature-image">
+            }
+
+            @if (f.signMethod === 'Digital') {
+              <hr class="my-4">
+              <div class="row g-3 align-items-end">
+                <div class="col-sm-6">
+                  <div class="small text-body-secondary">נחתם דיגיטלית על ידי</div>
+                  <div class="fw-semibold">{{ f.signerName }} · ת״ז <span class="ltr">{{ f.signerNationalId }}</span></div>
+                  <div class="small"><span class="ltr">{{ f.signedAt | date: 'dd/MM/yyyy HH:mm' }}</span></div>
+                </div>
+                <div class="col-sm-6 text-sm-end">
+                  @if (f.signatureImage) { <img [src]="f.signatureImage" alt="החתימה" class="signature-image"> }
+                </div>
+              </div>
+              <div class="small mt-3" [class.text-success]="f.contentIntact" [class.text-danger]="f.contentIntact === false">
+                @if (f.contentIntact) { ✓ הנוסח זהה בדיוק לנוסח שנחתם. } @else { הנוסח השתנה מאז החתימה! }
+                <span class="text-body-secondary">כתובת: <span class="ltr">{{ f.signerIp }}</span></span>
+              </div>
+            }
+          </div>
+        </article>
+      } @else if (f.signMethod === 'Paper') {
+        <div class="alert alert-light border">נחתם על נייר, לפני הטופס במערכת. אפשר להעלות כאן סריקה של הטופס.</div>
+      } @else if (f.signMethod === 'Upload') {
+        <div class="alert alert-light border">הועלה עותק חתום ב-<span class="ltr">{{ f.signedAt | date: 'dd/MM/yyyy' }}</span>.</div>
+      } @else if (!review()) {
+        <div class="alert alert-light border">
+          @if (f.sentAt) { הטופס נשלח. כשההורים ימלאו את הפרטים, הם יופיעו כאן לבדיקה. }
+          @else { הטופס עוד לא נשלח. }
+        </div>
+      }
+    </div>
+  </div>
+} @else if (noForm()) {
+  <h1 class="h3 page-title">טופס רישום</h1>
+  <div class="card gan-accent shadow-sm" style="max-width: 32rem">
+    <div class="card-body">
+      <p>עוד לא נשלח טופס רישום לשנה הזו. ההורים יקבלו מייל עם קישור למילוי הפרטים ולחתימה.</p>
+      <label class="form-label small" for="email0">כתובת לשליחה <span class="text-body-secondary">(ריק = המייל של ההורים)</span></label>
+      <input class="form-control mb-2 ltr" id="email0" type="email" [(ngModel)]="otherEmail">
+      <button class="btn btn-primary" type="button" (click)="send()" [disabled]="busy()">שליחה להורים</button>
+      @if (error(); as e) { <div class="alert alert-danger mt-3 mb-0">{{ e }}</div> }
+    </div>
+  </div>
+} @else if (error(); as e) {
+  <div class="alert alert-danger">{{ e }}</div>
+} @else {
+  <div class="spinner-border text-primary" role="status"><span class="visually-hidden">טוען...</span></div>
+}
+
+<ng-template #sentNote let-s>
+  <div class="alert alert-success small mt-3 mb-0">
+    @if (s.savedOnly) {
+      מצב פיתוח: המייל ל-<span class="ltr">{{ s.sentTo }}</span> נשמר בתיקייה ולא נשלח.
+    } @else {
+      נשלח ל-<span class="ltr">{{ s.sentTo }}</span>.
+    }
+    הקישור תקף עד <span class="ltr">{{ s.expiresAt | date: 'dd/MM/yyyy' }}</span>.
+    <div class="input-group input-group-sm mt-2">
+      <input class="form-control ltr" [value]="s.link" readonly aria-label="הקישור לחתימה">
+      <button class="btn btn-outline-secondary" type="button" (click)="copyLink(s.link)">{{ copied() ? 'הועתק' : 'העתקה' }}</button>
+    </div>
+    <div class="mt-1">אפשר להעביר את הקישור גם בוואטסאפ. הוא אישי: רק להורים של הילד.</div>
+  </div>
+</ng-template>

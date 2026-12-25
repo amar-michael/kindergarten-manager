@@ -8,6 +8,7 @@ public enum ChargeLineType
     August,
     Camp,
     ExtendedDay,
+    LateFine,
     Extra,
     Credit,
 }

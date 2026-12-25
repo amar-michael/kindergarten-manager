@@ -1,0 +1,65 @@
+<div class="row g-3">
+  <div class="col-sm-6 col-lg-4">
+    <label class="form-label" for="iParent">שם ההורה</label>
+    <input class="form-control" id="iParent" [value]="inquiry().parentName" [class.is-invalid]="error('parentName')"
+           (input)="set('parentName', $any($event.target).value)">
+    <div class="invalid-feedback">{{ error('parentName') }}</div>
+  </div>
+  <div class="col-sm-6 col-lg-4">
+    <label class="form-label" for="iPhone">טלפון</label>
+    <input class="form-control ltr" id="iPhone" type="tel" [value]="inquiry().phone ?? ''" [class.is-invalid]="error('phone')"
+           (input)="set('phone', $any($event.target).value)">
+    <div class="invalid-feedback">{{ error('phone') }}</div>
+  </div>
+  <div class="col-sm-6 col-lg-4">
+    <label class="form-label" for="iEmail">מייל</label>
+    <input class="form-control ltr" id="iEmail" type="email" [value]="inquiry().email ?? ''" [class.is-invalid]="error('email')"
+           (input)="set('email', $any($event.target).value)">
+    <div class="invalid-feedback">{{ error('email') }}</div>
+  </div>
+  <div class="col-sm-6 col-lg-4">
+    <label class="form-label" for="iYear">שנת לימודים</label>
+    <select class="form-select" id="iYear" [value]="inquiry().schoolYearId" (change)="set('schoolYearId', +$any($event.target).value)">
+      @for (y of store.years(); track y.id) { <option [value]="y.id" [selected]="y.id === inquiry().schoolYearId">{{ y.name }}</option> }
+    </select>
+  </div>
+  <div class="col-sm-6 col-lg-4">
+    <label class="form-label" for="iGan">גן</label>
+    <select class="form-select" id="iGan" [class.is-invalid]="error('kindergartenId')" (change)="set('kindergartenId', +$any($event.target).value)">
+      <option value="0" [selected]="!inquiry().kindergartenId">בחירה...</option>
+      @for (k of kindergartens(); track k.id) { <option [value]="k.id" [selected]="k.id === inquiry().kindergartenId">{{ k.name }}</option> }
+      @for (k of notActive(); track k.id) { <option [value]="k.id" disabled>{{ k.name }} (לא פעיל ב{{ yearName() }})</option> }
+    </select>
+    <div class="invalid-feedback">{{ error('kindergartenId') }}</div>
+    @if (notActive().length) {
+      <div class="form-text">
+        {{ notActiveNames() }} {{ notActive().length === 1 ? 'לא מסומן כפעיל' : 'לא מסומנים כפעילים' }} בשנת {{ yearName() }}.
+        אפשר לבחור שנה אחרת, או לסמן בהגדרות בכרטיס "גנים פעילים".
+      </div>
+    }
+  </div>
+  <div class="col-sm-6 col-lg-4">
+    <label class="form-label" for="iSource">איך הגיעו אלינו <span class="text-body-secondary small">(לא חובה)</span></label>
+    <input class="form-control" id="iSource" placeholder="המלצה, פייסבוק, שלט..." [value]="inquiry().source ?? ''"
+           (input)="set('source', $any($event.target).value)">
+  </div>
+  <div class="col-sm-6 col-lg-4">
+    <label class="form-label" for="iChild">שם הילד <span class="text-body-secondary small">(לא חובה)</span></label>
+    <input class="form-control" id="iChild" [value]="inquiry().childName ?? ''" (input)="set('childName', $any($event.target).value)">
+  </div>
+  <div class="col-sm-6 col-lg-4">
+    <label class="form-label" for="iBirth">תאריך לידה <span class="text-body-secondary small">(לא חובה)</span></label>
+    <input class="form-control" id="iBirth" type="date" [value]="inquiry().childBirthDate ?? ''" (input)="set('childBirthDate', $any($event.target).value)">
+  </div>
+  <div class="col-sm-6 col-lg-4">
+    <label class="form-label" for="iStart">מתי רוצים להתחיל</label>
+    <input class="form-control" id="iStart" type="date" required [class.is-invalid]="error('desiredStartDate')"
+           [min]="yearStart()" [max]="yearEnd()"
+           [value]="inquiry().desiredStartDate ?? ''" (input)="set('desiredStartDate', $any($event.target).value)">
+    <div class="invalid-feedback">{{ error('desiredStartDate') }}</div>
+  </div>
+  <div class="col-12">
+    <label class="form-label" for="iNotes">הערות <span class="text-body-secondary small">(לא חובה)</span></label>
+    <textarea class="form-control" id="iNotes" rows="2" maxlength="1000" [value]="inquiry().notes ?? ''" (input)="set('notes', $any($event.target).value)"></textarea>
+  </div>
+</div>

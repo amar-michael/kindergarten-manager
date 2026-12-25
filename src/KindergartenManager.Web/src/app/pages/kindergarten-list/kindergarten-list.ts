@@ -1,29 +1,29 @@
-import { Component, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, inject } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { catchError, of } from 'rxjs';
-import { ApiService } from '../../core/api.service';
+import { KindergartenStore } from '../../core/kindergarten-store';
 import { kindergartenStyle, monogram } from '../../shared/kindergarten-color';
 
 @Component({
   selector: 'app-kindergarten-list',
-  imports: [RouterLink],
+  imports: [RouterLink, NgTemplateOutlet],
   templateUrl: './kindergarten-list.html',
 })
 export class KindergartenList {
-  private readonly api = inject(ApiService);
+  private readonly store = inject(KindergartenStore);
 
-  protected readonly failed = signal(false);
+  protected readonly failed = this.store.failed;
+  /** undefined while loading. */
+  protected readonly kindergartens = this.store.list;
+  protected readonly current = this.store.current;
+  protected readonly planning = this.store.planning;
+  protected readonly inactive = this.store.inactive;
+  protected readonly currentYear = this.store.currentYear;
+  protected readonly nextYear = this.store.nextYear;
   protected readonly style = kindergartenStyle;
   protected readonly monogram = monogram;
 
-  /** undefined while loading. */
-  protected readonly kindergartens = toSignal(
-    this.api.getKindergartens().pipe(
-      catchError(() => {
-        this.failed.set(true);
-        return of([]);
-      }),
-    ),
-  );
+  constructor() {
+    this.store.reload();   // fresh numbers of children each time the page opens
+  }
 }

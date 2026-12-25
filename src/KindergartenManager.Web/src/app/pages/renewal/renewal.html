@@ -1,0 +1,181 @@
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a routerLink="/kindergartens">גנים</a></li>
+    <li class="breadcrumb-item"><a [routerLink]="['/kindergartens', kindergartenId()]">{{ kindergarten()?.name }}</a></li>
+    <li class="breadcrumb-item active">חידוש</li>
+  </ol>
+</nav>
+
+<h1 class="h3 page-title">חידוש לשנת {{ info()?.year?.label }}</h1>
+<p class="text-body-secondary">
+  ילד ממשיך לשנה החדשה אחרי שהמנהלת מאשרת לו מחיר לשנה הזו, וההורים משלמים את המקדמה וחותמים על טופס הרישום של השנה.
+  ההצעה: המחיר החודשי של השנה החדשה, אותה הנחה, ומדרגת יציאה מאוחרת באותו אורך כמו בסוף השנה הקודמת.
+  אפשר לשנות לכל ילד לפני האישור. אחרי האישור שולחים טופס רישום מדף "רישום ומקומות". המקום שמור עד תאריך היעד.
+  המקדמה מקוזזת מהתשלום הראשון של השנה.
+</p>
+
+@if (error(); as e) {
+  <div class="alert alert-danger alert-dismissible">
+    {{ e }}
+    <button type="button" class="btn-close" aria-label="סגירה" (click)="error.set(null)"></button>
+  </div>
+}
+@if (savedCount()) {
+  <div class="alert alert-success alert-dismissible">
+    אושר חידוש ל-{{ savedCount() }} ילדים.
+    <button type="button" class="btn-close" aria-label="סגירה" (click)="savedCount.set(0)"></button>
+  </div>
+}
+
+@if (info(); as i) {
+  <div class="alert alert-light border d-flex flex-wrap gap-3 align-items-center">
+    <span><strong>{{ i.places.taken }}</strong> מתוך {{ i.places.capacity }} מקומות תפוסים בשנה הזו</span>
+    @if (i.places.free < selectedCount()) {
+      <span class="text-danger">אין מספיק מקומות לכל הילדים שסומנו ({{ i.places.free }} פנויים).</span>
+    }
+    <a class="ms-auto" [routerLink]="['/kindergartens', kindergartenId(), 'registration', i.year.id]">לרישום ומקומות</a>
+  </div>
+
+  <!-- Waiting for renewal -->
+  <div class="card card-ornate gan-accent shadow-sm mb-4">
+    <div class="card-header d-flex align-items-center gap-2">
+      ממתינים לחידוש
+      <span class="badge rounded-pill gan-badge">{{ pending().length }}</span>
+    </div>
+    @if (pending().length) {
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th style="width: 2.5rem">
+                <input class="form-check-input" type="checkbox" aria-label="בחירת כל הילדים"
+                       [checked]="allSelected()" (change)="selectAll($any($event.target).checked)">
+              </th>
+              <th>ילד</th>
+              <th>בשנה הקודמת</th>
+              <th style="width: 8rem">מחיר בסיס</th>
+              <th style="width: 14rem">הנחה</th>
+              <th style="width: 14rem">יציאה מאוחרת</th>
+              <th class="text-end">חודשי</th>
+              <th style="width: 11rem">מקדמה</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of pending(); track r.childId) {
+              @let d = draft(r);
+              <tr [class.text-body-secondary]="!d.selected">
+                <td>
+                  <input class="form-check-input" type="checkbox" [checked]="d.selected"
+                         [attr.aria-label]="'חידוש ל' + r.firstName + ' ' + r.lastName"
+                         (change)="update(r, { selected: $any($event.target).checked })">
+                </td>
+                <td>
+                  <a [routerLink]="['/children', r.childId]">{{ r.firstName }} {{ r.lastName }}</a>
+                  <div class="small text-body-secondary">{{ r.familyName }}</div>
+                </td>
+                <td class="small">
+                  @if (r.previous; as p) {
+                    {{ p.monthlyPrice | currency: 'ILS' : 'symbol' : '1.0-0' }}
+                    @if (p.discountType !== 'None') { <span class="text-body-secondary">(הנחה {{ discountText(p) }})</span> }
+                    @if (p.latePickupName) { <div class="text-body-secondary">יציאה מאוחרת: {{ p.latePickupName }}</div> }
+                  } @else { — }
+                </td>
+                <td>
+                  <input class="form-control form-control-sm" type="number" min="0" [value]="d.basePrice" aria-label="מחיר בסיס"
+                         (input)="update(r, { basePrice: +$any($event.target).value })">
+                </td>
+                <td>
+                  <div class="input-group input-group-sm">
+                    <select class="form-select" aria-label="סוג הנחה" (change)="update(r, { discountType: $any($event.target).value })">
+                      <option value="None" [selected]="d.discountType === 'None'">ללא</option>
+                      <option value="Fixed" [selected]="d.discountType === 'Fixed'">₪</option>
+                      <option value="Percent" [selected]="d.discountType === 'Percent'">%</option>
+                    </select>
+                    @if (d.discountType !== 'None') {
+                      <input class="form-control" type="number" min="0" [value]="d.discountValue" aria-label="גובה ההנחה"
+                             (input)="update(r, { discountValue: +$any($event.target).value })">
+                    }
+                  </div>
+                </td>
+                <td>
+                  <select class="form-select form-select-sm" aria-label="מדרגת יציאה מאוחרת"
+                          (change)="update(r, { latePickupOptionId: $any($event.target).value ? +$any($event.target).value : null })">
+                    <option value="" [selected]="d.latePickupOptionId === null">בלי</option>
+                    @for (t of i.tiers; track t.id) {
+                      <option [value]="t.id" [selected]="d.latePickupOptionId === t.id">{{ tierLabel(t) }}</option>
+                    }
+                  </select>
+                </td>
+                <td class="text-end fw-semibold">
+                  {{ monthlyPrice(d.basePrice, d.discountType, d.discountValue) | currency: 'ILS' : 'symbol' : '1.0-0' }}
+                </td>
+                <td>
+                  <input class="form-control form-control-sm" type="number" min="0" [value]="d.depositAmount" aria-label="סכום המקדמה"
+                         (input)="update(r, { depositAmount: +$any($event.target).value })">
+                  <div class="form-check small mt-1 mb-0">
+                    <input class="form-check-input" type="checkbox" [id]="'paid' + r.childId" [checked]="d.depositPaid"
+                           (change)="update(r, { depositPaid: $any($event.target).checked })">
+                    <label class="form-check-label" [for]="'paid' + r.childId">כבר שולמה</label>
+                  </div>
+                </td>
+                <td class="text-end">
+                  @if (r.previous) {
+                    <button class="btn btn-sm btn-link text-danger p-0 text-nowrap" type="button" (click)="notContinuing(r)">לא ממשיך</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="card-body d-flex flex-wrap align-items-center gap-3 border-top">
+        <button class="btn btn-primary" type="button" (click)="approve()" [disabled]="saving() || !selectedCount()">
+          אישור חידוש ל-{{ selectedCount() }} ילדים
+        </button>
+        <span class="small text-body-secondary">
+          "לא ממשיך" קובע את 31 באוגוסט כיום האחרון של הילד בגן.
+        </span>
+      </div>
+    } @else {
+      <div class="card-body text-body-secondary">כל הילדים חודשו.</div>
+    }
+  </div>
+
+  <!-- Renewed -->
+  @if (renewed().length) {
+    <div class="card gan-accent shadow-sm">
+      <div class="card-header d-flex align-items-center gap-2">
+        חודשו
+        <span class="badge rounded-pill gan-badge">{{ renewed().length }}</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead class="table-light">
+            <tr><th>ילד</th><th>מצב</th><th>מחיר בסיס</th><th>הנחה</th><th>יציאה מאוחרת</th><th>מקדמה</th><th class="text-end">חודשי</th></tr>
+          </thead>
+          <tbody>
+            @for (r of renewed(); track r.childId) {
+              @let t = r.renewed!;
+              <tr>
+                <td><a [routerLink]="['/children', r.childId]">{{ r.firstName }} {{ r.lastName }}</a></td>
+                <td>
+                  @if (r.status; as s) {
+                    <span class="badge rounded-pill" [class.text-bg-warning]="s === 'Pending'" [class.gan-badge]="s !== 'Pending'">{{ statusText[s] }}</span>
+                  }
+                </td>
+                <td>{{ t.basePrice | currency: 'ILS' : 'symbol' : '1.0-0' }}</td>
+                <td>{{ discountText(t) || '—' }}</td>
+                <td>{{ t.latePickupName ?? '—' }}</td>
+                <td>{{ t.depositAmount | currency: 'ILS' : 'symbol' : '1.0-0' }}</td>
+                <td class="text-end fw-semibold">{{ t.monthlyPrice | currency: 'ILS' : 'symbol' : '1.0-0' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+} @else if (!error()) {
+  <div class="spinner-border text-primary" role="status"><span class="visually-hidden">טוען...</span></div>
+}

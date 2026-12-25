@@ -81,12 +81,23 @@ h1, h2, .h1, .h2, .h3, .h4, .h5, .navbar-brand {
   background: $ornament no-repeat center;
 }
 
-// ---- Top bar ----
+// ---- Layout: a clean top bar, a side menu on the right, and the page ----
+$navbar-height: 60px;
+$sidebar-width: 230px;
+
 .app-navbar {
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+  height: $navbar-height;
   background: linear-gradient(to left, #fff, #{$theme-100});
-  transition: background 0.3s ease;
   border-bottom: 1px solid $theme-200;
   box-shadow: 0 1px 0 #fff, 0 3px 0 $theme-100;
+  transition: background 0.3s ease;
+
+  .container-fluid {
+    justify-content: space-between;
+  }
 
   .navbar-brand {
     color: $theme-700;
@@ -94,12 +105,135 @@ h1, h2, .h1, .h2, .h3, .h4, .h5, .navbar-brand {
     display: flex;
     align-items: center;
     gap: 0.5rem;
+    margin: 0;
+  }
+}
+
+// A round icon button (settings, menu).
+.btn-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border-radius: 50%;
+  color: $theme-700;
+  border: 1px solid transparent;
+
+  &:hover, &.active {
+    background: $theme-100;
+    border-color: $theme-200;
+    color: $theme-900;
   }
 
-  .nav-link {
-    color: $ink;
-    &.active, &:hover { color: $theme-700; }
-    &.active { box-shadow: inset 0 -2px 0 $theme-500; }
+  &.active svg { transform: rotate(45deg); }
+  svg { transition: transform 0.3s ease; }
+}
+
+.app-layout {
+  display: flex;
+  overflow-x: clip;   // the hidden side menu must not widen the page on phones
+  min-height: calc(100vh - #{$navbar-height});
+}
+
+.app-sidebar {
+  flex: 0 0 $sidebar-width;
+  position: sticky;
+  top: $navbar-height;
+  align-self: flex-start;
+  height: calc(100vh - #{$navbar-height});
+  overflow-y: auto;
+  padding: 1.25rem 0.75rem;
+  background: rgba(255, 255, 255, 0.7);
+  border-inline-end: 1px solid $theme-200;
+}
+
+.side-link {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.85rem;
+  margin-bottom: 0.15rem;
+  border-radius: 0.6rem;
+  color: $ink;
+  text-decoration: none;
+  font-weight: 500;
+
+  &:hover { background: $theme-100; color: $theme-900; }
+
+  &.active {
+    background: $theme-100;
+    color: $theme-900;
+    box-shadow: inset -3px 0 0 $theme-500;   // a bar on the right edge, in right-to-left
+  }
+
+  svg { color: $theme-700; }
+}
+
+.side-group {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  margin-bottom: 0.15rem;
+
+  .side-link { margin-bottom: 0; }
+}
+
+// The fold button of a group: an arrow that points down when open.
+.side-toggle {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: $theme-700;
+
+  &:hover { background: $theme-100; }
+
+  svg { transition: transform 0.2s ease; }
+  &[aria-expanded='false'] svg { transform: rotate(90deg); }   // points left, toward the text, in right-to-left
+}
+
+.side-sub {
+  padding-inline-start: 1.6rem;
+  font-weight: 400;
+  font-size: 0.95rem;
+}
+
+.app-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+// Small screens: the side menu slides in from the right, over the page.
+@media (max-width: 991.98px) {
+  .app-sidebar {
+    position: fixed;
+    top: $navbar-height;
+    right: 0;
+    z-index: 1025;
+    width: 260px;
+    background: #fff;
+    box-shadow: -4px 0 18px rgba(0, 0, 0, 0.12);
+    transform: translateX(100%);
+    visibility: hidden;
+    transition: transform 0.25s ease, visibility 0.25s;
+
+    &.open {
+      transform: none;
+      visibility: visible;
+    }
+  }
+
+  .app-backdrop {
+    position: fixed;
+    inset: $navbar-height 0 0 0;
+    z-index: 1020;
+    background: rgba(0, 0, 0, 0.25);
   }
 }
 
@@ -287,3 +421,80 @@ h1, h2, .h1, .h2, .h3, .h4, .h5, .navbar-brand {
   direction: ltr;
   unicode-bidi: embed;
 }
+
+// The places bar on the registration page, in the kindergarten's color.
+.gan-progress {
+  background-color: $theme-500;
+}
+
+// A small title inside a side menu group, e.g. kindergartens opening next year.
+.side-caption {
+  font-size: 0.75rem;
+  color: var(--bs-secondary-color);
+  padding: 0.6rem 1.9rem 0.15rem 0.75rem;
+}
+
+// The parents' signing page: narrow, like a letter.
+.sign-page { max-width: 46rem; }
+
+// Printing a signed form: only the form.
+@media print {
+  .app-navbar, .app-sidebar, .no-print, .breadcrumb { display: none !important; }
+  .app-main { margin: 0 !important; padding: 0 !important; }
+  .card { box-shadow: none !important; border: none !important; }
+}
+
+.signature-image { max-height: 90px; max-width: 100%; }
+
+// The steps of the parents' signing page.
+.sign-steps li { color: var(--bs-secondary-color); display: flex; align-items: center; gap: 0.4rem; }
+.sign-steps li span {
+  display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%;
+  border: 1px solid currentColor; font-size: 0.85rem;
+}
+.sign-steps li.active { color: var(--theme-700, #7a5f1f); font-weight: 600; }
+.sign-steps li.active span { background: var(--theme-500); border-color: var(--theme-500); color: #fff; }
+
+// The stages of an inquiry: done ones in gold, the current one outlined.
+.inquiry-steps .badge { font-size: 0.85rem; padding: 0.45em 0.9em; font-weight: 500; }
+.inquiry-steps .badge.current { border-color: var(--theme-500) !important; color: var(--theme-700, #7a5f1f); font-weight: 700; }
+
+/* The kinds of days in the holiday calendar (the same colours as the PDF) */
+.calendar-kind { font-weight: 500; }
+.calendar-Holiday { background: #f2c6c2; color: #8a2e25; }
+.calendar-Camp { background: #f5e1a4; color: #7a5f1f; }
+.calendar-Special { background: #cfe0f2; color: #24527a; }
+
+/* A card reached from a link: a short glow so the eye finds it */
+.flash-highlight > * { animation: flash-highlight 2s ease-out; border-radius: 0.5rem; }
+@keyframes flash-highlight {
+  0%, 30% { box-shadow: 0 0 0 4px var(--theme-300, #d9c48e); }
+  100% { box-shadow: 0 0 0 4px transparent; }
+}
+
+/* Foldable cards (shared/collapsible.ts): the gold corner flourish is the button.
+   Open: the flourish in the top corner, as on every card. Folded: turned upside down. */
+.collapsible-header { cursor: pointer; user-select: none; position: relative; padding-left: 3.6rem !important; }
+.card-ornate:has(> .collapsible-header)::after { display: none; }   // the button draws the flourish instead
+.collapse-toggle {
+  position: absolute; left: 8px; top: 8px;
+  width: 40px; height: 40px; padding: 0; border: 0; border-radius: 6px;
+  background: $corner no-repeat; opacity: 0.75;
+  transition: transform 0.25s ease, opacity 0.15s;
+}
+.collapse-toggle:hover { opacity: 1; }
+.collapse-toggle:focus-visible { outline: 2px solid $theme-500; outline-offset: 2px; opacity: 1; }
+.card.is-collapsed .collapse-toggle { transform: scaleY(-1); }
+.card.is-collapsed > :not(.card-header) { display: none !important; }
+.card.is-collapsed { height: auto !important; }
+.card.is-collapsed > .card-header { border-bottom: 0; min-height: 56px; }
+
+/* An edit button: a small pill with a pencil, in the kindergarten's colour */
+.btn-edit {
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  padding: 0.2rem 0.8rem; border-radius: 1rem; font-size: 0.85rem; font-weight: 500;
+  border: 1px solid $theme-300; background: #fff; color: $theme-700;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  &:hover, &:focus-visible { background: $theme-700; border-color: $theme-700; color: #fff; }
+}
+.btn-edit-sm { padding: 0.1rem 0.6rem; font-size: 0.8rem; }

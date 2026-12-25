@@ -3,7 +3,7 @@ using KindergartenManager.Domain.Billing;
 namespace KindergartenManager.Domain.Tests.Billing;
 
 /// <summary>
-/// Staying until 16:30 (specification section 4.8): 300 a month, no discount,
+/// Late pickup (specification section 4.4א): the tier's monthly price (300 here), no discount,
 /// not in the adaptation month, and in August like tuition, rounded together.
 /// </summary>
 public class ExtendedDayTests
@@ -13,7 +13,7 @@ public class ExtendedDayTests
     private static readonly DateOnly September = new(2026, 9, 1);
 
     private static IReadOnlyList<ExtendedDayPeriod> From(int year, int month, int? toYear = null, int? toMonth = null) =>
-        [new ExtendedDayPeriod(new DateOnly(year, month, 1), toYear is int y ? new DateOnly(y, toMonth!.Value, 1) : null)];
+        [new ExtendedDayPeriod(new DateOnly(year, month, 1), toYear is int y ? new DateOnly(y, toMonth!.Value, 1) : null, 300m, "חצי שעה")];
 
     private static IReadOnlyList<ChargeLine> Charge(Enrollment child, int year, int month, PricingAgreement? pricing = null) =>
         BillingCalculator.CalculateMonth(child, pricing ?? FullPrice, Settings, new DateOnly(year, month, 1));
@@ -90,7 +90,7 @@ public class ExtendedDayTests
 
         Assert.Equal(ChargeLineType.August, line.Type);
         Assert.Equal(4200m, line.Amount);
-        Assert.Contains("16:30", line.Description);
+        Assert.Contains("יציאה מאוחרת", line.Description);
     }
 
     [Fact]
@@ -161,5 +161,31 @@ public class ExtendedDayTests
         var child = new Enrollment(new DateOnly(2026, 11, 1), Deposit: 500m, ExtendedDay: From(2026, 11));
 
         Assert.Equal(3700m, Total(Charge(child, 2026, 11)));
+    }
+
+    [Fact]
+    public void The_line_shows_the_tier_name_and_price()
+    {
+        var child = new Enrollment(September,
+            ExtendedDay: [new ExtendedDayPeriod(September, null, 500m, "שעה")]);
+
+        var line = Assert.Single(Charge(child, 2026, 11), l => l.Type == ChargeLineType.ExtendedDay);
+
+        Assert.Equal(500m, line.Amount);
+        Assert.Equal("יציאה מאוחרת: שעה", line.Description);
+    }
+
+    [Fact]
+    public void A_leaver_who_changed_tiers_pays_each_month_at_its_price()
+    {
+        // September to November at 300, December and January at 500:
+        // 3,900 x 5 / 11 + (300 x 3 + 500 x 2) / 11 = 1,772.73 + 172.73 = 1,945.45, rounded to 1,900.
+        var child = new Enrollment(September, EndDate: new DateOnly(2027, 1, 31), ExtendedDay:
+        [
+            new ExtendedDayPeriod(September, new DateOnly(2026, 11, 1), 300m),
+            new ExtendedDayPeriod(new DateOnly(2026, 12, 1), null, 500m),
+        ]);
+
+        Assert.Equal(1900m, BillingCalculator.LeaverAugustAmount(child, FullPrice, Settings));
     }
 }

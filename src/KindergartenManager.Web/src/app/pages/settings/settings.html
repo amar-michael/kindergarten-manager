@@ -1,0 +1,314 @@
+<div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-3">
+  <h1 class="h3 page-title mb-0">הגדרות</h1>
+
+  <!-- The school year: everything on this page belongs to it -->
+  <div class="d-flex flex-wrap align-items-end gap-2">
+    <div>
+      <label class="form-label small mb-1" for="schoolYear">שנת לימודים</label>
+      <select class="form-select" id="schoolYear" (change)="yearId.set(+$any($event.target).value)">
+        @for (y of years(); track y.id) {
+          <option [value]="y.id" [selected]="y.id === yearId()">{{ y.label }}{{ y.isCurrent ? ' · השנה' : '' }}</option>
+        }
+      </select>
+    </div>
+    @if (canOpenNext()) {
+      <button class="btn btn-outline-primary" type="button" (click)="openNextYear()" [disabled]="opening()">
+        + פתיחת שנת {{ nextYearLabel() }}
+      </button>
+    }
+  </div>
+</div>
+
+<p class="small text-body-secondary mb-4">
+  המחירים, המדרגות ושעות הפעילות נקבעים לכל שנת לימודים (ספטמבר עד אוגוסט) ולא משתנים באמצע השנה.
+  שנה חדשה נפתחת כהעתק של השנה האחרונה, ואז מעדכנים בה מה שצריך.
+</p>
+
+<!-- Which kindergartens are active in the year -->
+<div class="card gan-accent shadow-sm mb-4" collapsible="settings-active">
+  <div class="card-header">גנים פעילים בשנת {{ year()?.name }}</div>
+  <div class="card-body">
+    <div class="d-flex flex-wrap gap-4">
+      @for (k of allKindergartens(); track k.id) {
+        <div class="form-check form-switch" [style]="ganStyle(k.themeColor)">
+          <input #box class="form-check-input" type="checkbox" role="switch" [id]="'active' + k.id"
+                 [checked]="isActiveInYear(k.id)" [disabled]="activeSaving() === k.id"
+                 (change)="setActive(k.id, box.checked, box)">
+          <label class="form-check-label d-flex align-items-center gap-2" [for]="'active' + k.id">
+            <span class="gan-dot"></span> {{ k.name }}
+          </label>
+        </div>
+      }
+    </div>
+    <div class="small text-body-secondary mt-2">
+      רק בגן פעיל אפשר לרשום ילדים ולחדש לשנה הזו. בתפריט מופיעים הגנים של השנה הנוכחית, והגנים שנפתחים בשנה הבאה.
+      אי אפשר להפוך גן ללא פעיל אם יש בו ילדים רשומים או ממתינים לשנה הזו.
+    </div>
+  </div>
+</div>
+
+<!-- What is being edited: the defaults, or one kindergarten -->
+<div class="d-flex flex-wrap gap-2 mb-4" role="tablist" aria-label="הגדרות של">
+  <button type="button" class="btn" role="tab" [attr.aria-selected]="scope() === null"
+          [class.btn-primary]="scope() === null" [class.btn-outline-primary]="scope() !== null"
+          (click)="scope.set(null)">
+    ברירות מחדל לכל הגנים
+  </button>
+  @for (k of kindergartens(); track k.id) {
+    <button type="button" class="btn d-flex align-items-center gap-2" role="tab" [attr.aria-selected]="scope() === k.id"
+            [class.btn-primary]="scope() === k.id" [class.btn-outline-primary]="scope() !== k.id"
+            [style]="ganStyle(k.themeColor)" (click)="scope.set(k.id)">
+      <span class="gan-dot"></span> {{ k.name }}
+    </button>
+  }
+</div>
+
+@if (error(); as e) {
+  <div class="alert alert-danger alert-dismissible">
+    {{ e }}
+    <button type="button" class="btn-close" aria-label="סגירה" (click)="error.set(null)"></button>
+  </div>
+}
+
+<div class="row g-4">
+  <!-- Prices and rules -->
+  <div class="col-lg-6">
+    <div class="card card-ornate gan-accent shadow-sm h-100" collapsible="settings-prices">
+      <div class="card-header">מחירים וכללים</div>
+      <div class="card-body">
+        @if (scope() !== null) {
+          <p class="small text-body-secondary">שדה ריק = הגן משתמש בברירת המחדל.</p>
+        }
+        @if (scope() === null) {
+          <p class="small text-body-secondary">המחיר החודשי מוצע לכל ילד בהרשמה ובחידוש לשנה, וכל ילד שומר את המחיר שאושר לו לאותה שנה.</p>
+        }
+        @for (item of settings(); track item.key) {
+          <div class="row g-2 align-items-center mb-2">
+            <label class="col-sm-6 col-form-label py-0" [for]="item.key">{{ item.label }}</label>
+            <div class="col-7 col-sm-3">
+              <div class="input-group input-group-sm">
+                <input class="form-control" type="number" min="0" [id]="item.key"
+                       [placeholder]="scope() !== null ? (item.generalValue ?? '') : ''"
+                       [value]="draft(item)" (input)="setDraft(item.key, $any($event.target).value)"
+                       (keyup.enter)="saveSetting(item)">
+                <span class="input-group-text">{{ item.unit }}</span>
+              </div>
+            </div>
+            <div class="col-5 col-sm-3 d-flex gap-2 align-items-center">
+              @if (isDirty(item)) {
+                <button class="btn btn-sm btn-primary" type="button" (click)="saveSetting(item)">שמירה</button>
+              } @else if (savedKey() === item.key) {
+                <span class="small text-success">✓ נשמר</span>
+              }
+              @if (scope() !== null && item.kindergartenValue !== null && !isDirty(item)) {
+                <button class="btn btn-sm btn-link p-0" type="button" (click)="useGeneral(item)">לברירת המחדל</button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Late pickup tiers -->
+  <div class="col-lg-6">
+    <div class="card card-ornate gan-accent shadow-sm h-100" collapsible="settings-late">
+      <div class="card-header">מדרגות יציאה מאוחרת</div>
+      <div class="card-body">
+        <p class="small text-body-secondary">
+          כל מדרגה היא זמן אחרי שעת הסגירה של הגן, במחיר חודשי. ביום שבו הגן נסגר מוקדם, המדרגה מסתיימת בהתאם.
+        </p>
+
+        @if (usesDefaultTiers()) {
+          <div class="alert alert-light border">
+            הגן משתמש במדרגות ברירת המחדל:
+            <ul class="mb-2 mt-1">
+              @for (o of defaultTiers(); track o.id) { <li>{{ o.name }}: {{ o.minutesAfterClose }} דק׳, {{ o.monthlyPrice }} ₪</li> }
+            </ul>
+            <button class="btn btn-sm btn-outline-primary" type="button" (click)="copyDefaultTiers()">הגדרת מדרגות לגן הזה</button>
+          </div>
+        } @else {
+          <table class="table table-sm align-middle">
+            <thead class="table-light"><tr><th>שם</th><th>דקות אחרי הסגירה</th><th>מחיר לחודש</th><th></th></tr></thead>
+            <tbody>
+              @for (t of tiers(); track $index; let i = $index) {
+                <tr>
+                  <td><input class="form-control form-control-sm" [value]="t.name" aria-label="שם המדרגה"
+                             (input)="updateTier(i, { name: $any($event.target).value })"></td>
+                  <td style="width: 8rem"><input class="form-control form-control-sm" type="number" min="1" max="240" [value]="t.minutesAfterClose"
+                             aria-label="דקות" (input)="updateTier(i, { minutesAfterClose: +$any($event.target).value })"></td>
+                  <td style="width: 8rem"><input class="form-control form-control-sm" type="number" min="0" [value]="t.monthlyPrice"
+                             aria-label="מחיר" (input)="updateTier(i, { monthlyPrice: +$any($event.target).value })"></td>
+                  <td class="text-nowrap text-end">
+                    <button class="btn btn-sm btn-primary" type="button" (click)="saveTier(i)">שמירה</button>
+                    <button class="btn btn-sm btn-link text-danger" type="button" (click)="removeTier(i)">הסרה</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <button class="btn btn-sm btn-outline-primary" type="button" (click)="addTier()">+ מדרגה</button>
+          @if (scope() !== null) {
+            <p class="small text-body-secondary mt-2 mb-0">הסרת כל המדרגות של הגן מחזירה אותו למדרגות ברירת המחדל.</p>
+          }
+        }
+        <p class="small text-body-secondary mt-2 mb-0">מחיר של מדרגה חל על כל השנה, גם על ילדים שכבר רשומים אליה.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- The kindergarten's details in the contract (per kindergarten, not by year) -->
+  @if (scope() !== null) {
+    <div class="col-12">
+      <div class="card gan-accent shadow-sm" collapsible="settings-contract">
+        <div class="card-header">פרטי {{ kindergarten()?.name }} בטופס הרישום</div>
+        <div class="card-body">
+          <p class="small text-body-secondary">ההסכם נחתם בין ההורים לבין המפעילה. הפרטים נכנסים לטופס בשדות {{ '{{' }}שם המפעילה{{ '}}' }}, {{ '{{' }}מספר זהות המפעילה{{ '}}' }} ו-{{ '{{' }}כתובת הגן{{ '}}' }}.</p>
+          <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+              <label class="form-label" for="opName">שם המפעילה, רק אם שונה בגן הזה</label>
+              <input class="form-control" id="opName" placeholder="ריק = המפעילה הכללית" maxlength="100" [value]="contract().operatorName ?? ''" (input)="setContract('operatorName', $any($event.target).value)">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label" for="opId">מספר זהות, רק אם שונה בגן הזה</label>
+              <input class="form-control ltr" id="opId" placeholder="ריק = הכללי" inputmode="numeric" maxlength="9" [value]="contract().operatorNationalId ?? ''" (input)="setContract('operatorNationalId', $any($event.target).value)">
+            </div>
+            <div class="col-md-5">
+              <label class="form-label" for="ganAddress">כתובת הגן</label>
+              <input class="form-control" id="ganAddress" maxlength="200" [value]="contract().address ?? ''" (input)="setContract('address', $any($event.target).value)">
+            </div>
+          </div>
+          @if (contractError(); as e) { <div class="alert alert-danger mt-3 mb-0">{{ e }}</div> }
+          <div class="d-flex align-items-center gap-3 mt-3">
+            <button class="btn btn-primary" type="button" (click)="saveContract()">שמירה</button>
+            @if (contractSaved()) { <span class="text-success small">✓ נשמר</span> }
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- The staff of the year: the number of children comes from it -->
+  @if (scope() !== null && yearId() !== null) {
+    <div class="col-lg-6" id="staff">
+      <app-staff-card [yearId]="yearId()!" [kindergartenId]="scope()!" />
+    </div>
+  }
+
+  <!-- Opening hours (per kindergarten) -->
+  @if (scope() !== null) {
+    <div class="col-12">
+      <div class="card card-ornate gan-accent shadow-sm" collapsible="settings-hours">
+        <div class="card-header">שעות פעילות</div>
+        <div class="card-body">
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-3">
+              <thead class="table-light">
+                <tr><th>יום</th><th>פתוח</th><th>פתיחה</th><th>סגירה</th><th>יציאה מאוחרת ביום הזה</th></tr>
+              </thead>
+              <tbody>
+                @for (d of days(); track d.dayOfWeek; let i = $index) {
+                  <tr [class.text-body-secondary]="!d.isOpen">
+                    <td class="fw-medium">{{ dayNames[d.dayOfWeek] }}</td>
+                    <td>
+                      <div class="form-check form-switch mb-0">
+                        <input class="form-check-input" type="checkbox" role="switch" [checked]="d.isOpen"
+                               [attr.aria-label]="'פתוח ביום ' + dayNames[d.dayOfWeek]"
+                               (change)="updateDay(i, { isOpen: $any($event.target).checked })">
+                      </div>
+                    </td>
+                    <td><input class="form-control form-control-sm" type="time" [value]="d.openTime" [disabled]="!d.isOpen"
+                               aria-label="שעת פתיחה" (input)="updateDay(i, { openTime: $any($event.target).value })"></td>
+                    <td><input class="form-control form-control-sm" type="time" [value]="d.closeTime" [disabled]="!d.isOpen"
+                               aria-label="שעת סגירה" (input)="updateDay(i, { closeTime: $any($event.target).value })"></td>
+                    <td>
+                      <div class="form-check mb-0">
+                        <input class="form-check-input" type="checkbox" [checked]="d.isOpen && d.latePickupAllowed" [disabled]="!d.isOpen"
+                               [attr.aria-label]="'יציאה מאוחרת ביום ' + dayNames[d.dayOfWeek]"
+                               (change)="updateDay(i, { latePickupAllowed: $any($event.target).checked })">
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <div class="d-flex align-items-center gap-3">
+            <button class="btn btn-primary" type="button" (click)="saveHours()">שמירת שעות הפעילות</button>
+            @if (hoursSaved()) { <span class="small text-success">✓ נשמר</span> }
+          </div>
+          <p class="small text-body-secondary mt-2 mb-0">
+            ביום בלי יציאה מאוחרת (למשל שישי קצר), איחור נספר משעת הסגירה גם לילד שרשום ליציאה מאוחרת.
+          </p>
+        </div>
+      </div>
+    </div>
+  }
+</div>
+
+<!-- The registration form of the year (the contract with the parents) -->
+@if (template(); as t) {
+  <div class="card card-ornate gan-accent shadow-sm mt-4" collapsible="settings-template" [collapsedByDefault]="true">
+    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+      טופס רישום לשנת {{ year()?.name }}
+      @if (scope() === null) {
+        <span class="badge rounded-pill gan-badge">כללי, לכל הגנים</span>
+      } @else if (t.isOwn) {
+        <span class="badge rounded-pill gan-badge">טופס נפרד ל{{ kindergarten()?.name }}</span>
+      } @else {
+        <span class="badge rounded-pill text-bg-light border">{{ kindergarten()?.name }} משתמש בטופס הכללי</span>
+      }
+    </div>
+    <div class="card-body">
+      <p class="small text-body-secondary">
+        הטופס הוא ההסכם עם ההורים. כותבים אותו פעם אחת לשנה. בשליחה לכל ילד, השדות בסוגריים כפולים מתמלאים בפרטים שלו.
+        שורה שמתחילה ב-# היא כותרת. טופס שכבר נשלח לא משתנה כשמעדכנים כאן.
+        @if (scope() !== null && !t.isOwn) { שמירה כאן יוצרת טופס נפרד לגן הזה, על בסיס הטופס הכללי. }
+      </p>
+
+      <div class="mb-2">
+        <span class="small text-body-secondary me-1">הוספת שדה:</span>
+        @for (f of t.fields; track f) {
+          <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill me-1 mb-1" (click)="insertField(f, body)">{{ f }}</button>
+        }
+      </div>
+
+      <div class="row g-4">
+        <div class="col-lg-6">
+          <label class="form-label" for="templateTitle">כותרת</label>
+          <input class="form-control mb-2" id="templateTitle" [value]="templateTitle()" (input)="templateTitle.set($any($event.target).value)">
+          <label class="form-label" for="templateBody">הנוסח</label>
+          <textarea #body class="form-control" id="templateBody" rows="22" dir="rtl"
+                    [value]="templateBody()" (input)="templateBody.set(body.value)"></textarea>
+          <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+            <button class="btn btn-primary" type="button" (click)="saveTemplate()" [disabled]="!templateDirty() && (scope() === null || t.isOwn)">
+              {{ scope() !== null && !t.isOwn ? 'שמירה כטופס נפרד לגן' : 'שמירת הטופס' }}
+            </button>
+            @if (scope() !== null && t.isOwn) {
+              <button class="btn btn-outline-secondary" type="button" (click)="useGeneralTemplate()">חזרה לטופס הכללי</button>
+            }
+            @if (templateSaved()) { <span class="text-success small">נשמר</span> }
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="form-label">תצוגה מקדימה</div>
+          <div class="border rounded p-3 bg-white" style="max-height: 36rem; overflow: auto">
+            <h4 class="h5 page-title">{{ templateTitle() }}</h4>
+            <app-form-text [content]="templatePreview()" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+
+<!-- The holiday calendar of the year: general, or the kindergarten's own -->
+@if (yearId(); as id) {
+  <app-calendar-card [yearId]="id" [yearName]="year()?.name ?? ''" [kindergartenId]="scope()" [kindergartenName]="kindergarten()?.name ?? ''" />
+}
+
+<!-- The operator, for all the kindergartens (in the general settings) -->
+@if (scope() === null) {
+  <app-operator-card />
+}

@@ -15,10 +15,20 @@ public sealed record BillingSettings
 
     public decimal CampDayPrice { get; init; }
 
+    /// <summary>The fine for picking a child up late, for each <see cref="LateFineBlockMinutes"/> (or part of them).</summary>
+    public decimal LateFineAmount { get; init; }
+
+    /// <summary>A pickup up to this many minutes late is not fined.</summary>
+    public int LateFineGraceMinutes { get; init; }
+
+    /// <summary>The fine is charged for each this many minutes late, or part of them. 0 = one fine a day, however late.</summary>
+    public int LateFineBlockMinutes { get; init; }
+
     /// <summary>
-    /// Monthly addition for staying until 16:30. Discounts do not apply to it.
+    /// A child who leaves from the first of this month (6 = June) on pays until the end of the
+    /// school year, unless the manager exempts the family. 0 = no such rule.
     /// </summary>
-    public decimal ExtendedDayPrice { get; init; }
+    public int NoRefundFromMonth { get; init; }
 
     /// <summary>
     /// August percentage by the month the child started (4 = April).
@@ -36,7 +46,10 @@ public sealed record BillingSettings
         AdaptationHourRate = 50m,
         LateStartDay = 20,
         CampDayPrice = 250m,
-        ExtendedDayPrice = 300m,
+        LateFineAmount = 50m,
+        LateFineGraceMinutes = 10,
+        LateFineBlockMinutes = 30,
+        NoRefundFromMonth = 6,
         AugustPercentByStartMonth = new Dictionary<int, decimal>
         {
             [4] = 80m,

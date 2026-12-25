@@ -15,6 +15,9 @@
     <h1 class="h3 mb-0 me-auto page-title-inline">{{ c.firstName }} {{ c.lastName }}
       <span class="badge rounded-pill gan-badge align-middle fs-6 ms-2"><span class="gan-dot me-1"></span>{{ c.kindergartenName }}</span>
     </h1>
+    @if (c.currentPrice; as p) {
+      <a class="btn btn-outline-primary" [routerLink]="['/registrations', p.registrationId, 'form']">טופס הרישום {{ p.schoolYearName }}</a>
+    }
     <a class="btn btn-outline-primary" [routerLink]="['/children', c.id, 'edit']">עריכה</a>
   </div>
 
@@ -30,7 +33,14 @@
             <dt class="col-5">תעודת זהות</dt><dd class="col-7"><span class="ltr">{{ c.nationalIdMasked ?? '—' }}</span></dd>
             <dt class="col-5">תאריך לידה</dt><dd class="col-7">{{ (c.birthDate | date: 'dd/MM/yyyy') ?? '—' }}</dd>
             <dt class="col-5">תאריך התחלה</dt><dd class="col-7">{{ c.startDate | date: 'dd/MM/yyyy' }}</dd>
-            <dt class="col-5">תאריך עזיבה</dt><dd class="col-7">{{ (c.endDate | date: 'dd/MM/yyyy') ?? '—' }}</dd>
+            <dt class="col-5">תאריך עזיבה</dt><dd class="col-7">{{ (c.endDate | date: 'dd/MM/yyyy') ?? '—' }}
+              @if (c.noRefund; as n) {
+                <div class="small" [class.text-warning-emphasis]="!n.exempt">
+                  @if (n.exempt) { פטור: מחויב רק עד תאריך העזיבה. }
+                  @else { לפי החוזה, מחויב עד <span class="ltr">{{ n.billedUntil | date: 'dd/MM/yyyy' }}</span> (עזיבה מ-<span class="ltr">{{ n.fromDate | date: 'dd/MM' }}</span>). }
+                </div>
+              }
+            </dd>
             <dt class="col-5">שעות הסתגלות</dt><dd class="col-7">{{ c.adaptationHours | number: '1.0-2' }}</dd>
             <dt class="col-5">מקדמה</dt><dd class="col-7">{{ c.deposit | currency: 'ILS' : 'symbol' : '1.0-2' }}</dd>
             @if (c.notes) {
@@ -47,6 +57,26 @@
         <div class="card-header fw-semibold">מחיר</div>
         <div class="card-body">
           @if (c.currentPrice; as p) {
+            <p class="small text-body-secondary mb-2 d-flex flex-wrap align-items-center gap-2">
+              שנת {{ p.schoolYearName }}
+              <span class="badge rounded-pill" [class.text-bg-warning]="p.status !== 'Registered'" [class.gan-badge]="p.status === 'Registered'">{{ statusText[p.status] }}</span>
+            </p>
+            @if (p.status === 'Pending') {
+              <div class="alert alert-warning py-2 small">
+                הרישום עוד לא הושלם. המקום שמור עד <span class="ltr">{{ p.depositDueDate | date: 'dd/MM/yyyy' }}</span>.
+                מקדמה: @if (p.depositPaidDate) { ✓ שולמה } @else { {{ p.depositAmount | currency: 'ILS' : 'symbol' : '1.0-0' }}, עוד לא שולמה }.
+                הילד לא רשום ולא מחויב עד שהמקדמה משולמת וטופס הרישום נחתם.
+                <div class="mt-1">
+                  <a [routerLink]="['/registrations', p.registrationId, 'form']">טופס הרישום</a> ·
+                  <a [routerLink]="['/kindergartens', c.kindergartenId, 'registration', p.schoolYearId]">רישום ומקומות</a>
+                </div>
+              </div>
+            } @else if (p.status === 'Waitlist') {
+              <div class="alert alert-warning py-2 small">
+                הילד ברשימת ההמתנה של הגן.
+                <a [routerLink]="['/kindergartens', c.kindergartenId, 'registration', p.schoolYearId]">לרשימת ההמתנה</a>
+              </div>
+            }
             <dl class="row mb-0">
               <dt class="col-5">מחיר בסיס</dt><dd class="col-7">{{ p.basePrice | currency: 'ILS' : 'symbol' : '1.0-2' }}</dd>
               <dt class="col-5">הנחה</dt>
@@ -59,6 +89,27 @@
             </dl>
           } @else {
             <p class="text-body-secondary mb-0">אין מחיר מוגדר.</p>
+          }
+          @if (c.prices.length > 1) {
+            <table class="table table-sm mt-3 mb-0">
+              <thead class="table-light"><tr><th>שנה</th><th>מצב</th><th>מחיר בסיס</th><th>הנחה</th><th>מקדמה</th><th class="text-end">חודשי</th></tr></thead>
+              <tbody>
+                @for (y of c.prices; track y.schoolYearId) {
+                  <tr [class.fw-semibold]="y.schoolYearId === c.currentPrice?.schoolYearId">
+                    <td>{{ y.schoolYearName }}</td>
+                    <td class="small">{{ statusText[y.status] }}</td>
+                    <td>{{ y.basePrice | currency: 'ILS' : 'symbol' : '1.0-0' }}</td>
+                    <td>
+                      @if (y.discountType === 'Percent') { {{ y.discountValue | number: '1.0-2' }}% }
+                      @else if (y.discountType === 'Fixed') { {{ y.discountValue | currency: 'ILS' : 'symbol' : '1.0-0' }} }
+                      @else { — }
+                    </td>
+                    <td>{{ y.depositAmount | currency: 'ILS' : 'symbol' : '1.0-0' }}</td>
+                    <td class="text-end">{{ y.monthlyPrice | currency: 'ILS' : 'symbol' : '1.0-0' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
           }
         </div>
       </div>
@@ -84,28 +135,41 @@
       </div>
     </div>
 
-    <!-- Staying until 16:30 -->
-    <div class="col-12">
-      <div class="card gan-accent shadow-sm">
-        <div class="card-header fw-semibold d-flex align-items-center gap-2">
-          שהייה עד 16:30
-          @if (c.extendedDayNow) { <span class="badge rounded-pill gan-badge">פעיל החודש</span> }
+    <!-- Late pickup -->
+    <div class="col-lg-6">
+      <div class="card gan-accent shadow-sm h-100">
+        <div class="card-header d-flex align-items-center gap-2">
+          יציאה מאוחרת
+          @if (c.extendedDayNow) { <span class="badge rounded-pill gan-badge">פעילה החודש</span> }
         </div>
         <div class="card-body">
           @if (c.extendedDays.length) {
-            <ul class="mb-3">
+            <ul class="mb-3 ps-3">
               @for (p of c.extendedDays; track p.id) {
                 <li>
-                  מ-<span class="ltr">{{ p.fromMonth | date: 'MM/yyyy' }}</span>
-                  @if (p.toMonth) { עד <span class="ltr">{{ p.toMonth | date: 'MM/yyyy' }}</span> (כולל) } @else { ואילך }
+                  <span class="fw-medium">{{ p.option.name }}</span>
+                  @if (p.option.untilTime) { (עד <span class="ltr">{{ hhmm(p.option.untilTime) }}</span>) }
+                  · מ-<span class="ltr">{{ p.fromMonth | date: 'MM/yyyy' }}</span>
+                  עד <span class="ltr">{{ p.toMonth | date: 'MM/yyyy' }}</span>
+                  · {{ p.option.monthlyPrice | currency: 'ILS' : 'symbol' : '1.0-0' }} לחודש
                 </li>
               }
             </ul>
           } @else {
-            <p class="text-body-secondary">הילד לא נשאר עד 16:30.</p>
+            <p class="text-body-secondary">אין לילד יציאה מאוחרת.</p>
           }
 
           <div class="row g-2 align-items-end">
+            @if (!hasOpenExtendedDay(c)) {
+              <div class="col-12 col-sm">
+                <label class="form-label" for="tier">מדרגה</label>
+                <select class="form-select" id="tier" (change)="selectedTier.set(+$any($event.target).value)">
+                  @for (o of tiers()?.options ?? []; track o.id) {
+                    <option [value]="o.id" [selected]="o.id === chosenTier()">{{ tierLabel(o) }}</option>
+                  }
+                </select>
+              </div>
+            }
             <div class="col-auto">
               <label class="form-label" for="extendedDayMonth">
                 {{ hasOpenExtendedDay(c) ? 'החודש האחרון' : 'החל מחודש' }}
@@ -120,16 +184,79 @@
                 </button>
               } @else {
                 <button class="btn btn-outline-primary" type="button" (click)="startExtendedDay()" [disabled]="extendedDaySaving()">
-                  התחלה מהחודש הזה
+                  התחלה
                 </button>
               }
             </div>
           </div>
+          @if (tiers() === null && !hasOpenExtendedDay(c)) {
+            <div class="alert alert-warning mt-3 mb-0">שנת הלימודים של החודש הזה עוד לא נפתחה. אפשר לפתוח אותה בדף ההגדרות.</div>
+          }
           @if (extendedDayError(); as error) {
             <div class="alert alert-danger mt-3 mb-0">{{ error }}</div>
           }
           <p class="small text-body-secondary mt-2 mb-0">
-            תוספת חודשית קבועה, בלי הנחת אחים. לא נגבית בחודש ההסתגלות. באוגוסט: לפי החודש שבו התחילה, כמו שכר הלימוד.
+            תוספת חודשית קבועה, בלי הנחת אחים, עד סוף שנת הלימודים (אוגוסט). לשנה הבאה בוחרים מדרגה בחידוש. לא נגבית בחודש ההסתגלות. באוגוסט: לפי החודש שבו התחילה, כמו שכר הלימוד.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Late pickups (fines) -->
+    <div class="col-lg-6">
+      <div class="card gan-accent shadow-sm h-100">
+        <div class="card-header">איחורים באיסוף</div>
+        <div class="card-body">
+          <div class="row g-2 align-items-end">
+            <div class="col-auto">
+              <label class="form-label" for="lateDate">תאריך</label>
+              <input class="form-control" type="date" id="lateDate" [value]="lateDate()" (input)="lateDate.set($any($event.target).value)">
+            </div>
+            <div class="col-auto">
+              <label class="form-label" for="lateTime">שעת האיסוף</label>
+              <input class="form-control" type="time" id="lateTime" [value]="lateTime()" (input)="lateTime.set($any($event.target).value)">
+            </div>
+            <div class="col-12 col-sm">
+              <label class="form-label" for="lateNotes">הערה</label>
+              <input class="form-control" id="lateNotes" maxlength="200" [value]="lateNotes()" (input)="lateNotes.set($any($event.target).value)">
+            </div>
+            <div class="col-auto">
+              <button class="btn btn-primary" type="button" (click)="recordLatePickup()" [disabled]="lateSaving()">רישום איחור</button>
+            </div>
+          </div>
+          @if (lateError(); as error) {
+            <div class="alert alert-danger mt-3 mb-0">{{ error }}</div>
+          }
+
+          @if (c.latePickups.length) {
+            <table class="table table-sm align-middle mt-3 mb-0">
+              <thead class="table-light">
+                <tr><th>תאריך</th><th>נאסף</th><th>היה צריך עד</th><th class="text-end">קנס</th><th></th></tr>
+              </thead>
+              <tbody>
+                @for (l of c.latePickups; track l.id) {
+                  <tr>
+                    <td><span class="ltr">{{ l.pickupDate | date: 'dd/MM/yyyy' }}</span></td>
+                    <td><span class="ltr">{{ hhmm(l.pickedUpAt) }}</span> <span class="small text-body-secondary">({{ l.minutesLate }} דק׳)</span></td>
+                    <td><span class="ltr">{{ hhmm(l.expectedBy) }}</span></td>
+                    <td class="text-end">
+                      @if (l.fineAmount > 0) { {{ l.fineAmount | currency: 'ILS' : 'symbol' : '1.0-0' }} }
+                      @else { <span class="small text-body-secondary">בזמן החסד</span> }
+                    </td>
+                    <td class="text-end">
+                      <button class="btn btn-sm btn-link text-danger p-0" type="button" (click)="deleteLatePickup(l.id)"
+                              [attr.aria-label]="'מחיקת האיחור מ-' + (l.pickupDate | date: 'dd/MM')">מחיקה</button>
+                    </td>
+                  </tr>
+                  @if (l.notes) { <tr><td colspan="5" class="small text-body-secondary border-0 pt-0">{{ l.notes }}</td></tr> }
+                }
+              </tbody>
+            </table>
+          } @else {
+            <p class="text-body-secondary mt-3 mb-0">לא נרשמו איחורים.</p>
+          }
+          <p class="small text-body-secondary mt-2 mb-0">
+            הקנס מחושב לפי שעת הסגירה של הגן באותו יום, או סוף מדרגת היציאה המאוחרת של הילד, אחרי זמן החסד.
           </p>
         </div>
       </div>
@@ -166,7 +293,7 @@
                     <td class="text-end" [class.text-success]="line.amount < 0">{{ line.amount | currency: 'ILS' : 'symbol' : '1.0-2' }}</td>
                   </tr>
                 } @empty {
-                  <tr><td colspan="4" class="text-body-secondary">אין חיוב בחודש הזה.</td></tr>
+                  <tr><td colspan="4" class="text-body-secondary">{{ pr.notice ?? 'אין חיוב בחודש הזה.' }}</td></tr>
                 }
               </tbody>
               <tfoot>

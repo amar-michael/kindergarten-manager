@@ -1,0 +1,223 @@
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a routerLink="/kindergartens">גנים</a></li>
+    <li class="breadcrumb-item"><a [routerLink]="['/kindergartens', kindergartenId()]">{{ kindergarten()?.name }}</a></li>
+    <li class="breadcrumb-item active">רישום ומקומות</li>
+  </ol>
+</nav>
+
+<div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-3">
+  <h1 class="h3 page-title mb-0">רישום ומקומות</h1>
+  <div class="d-flex flex-wrap align-items-end gap-2">
+    <div>
+      <label class="form-label small mb-1" for="year">שנת לימודים</label>
+      <select class="form-select" id="year" (change)="chooseYear(+$any($event.target).value)">
+        @for (y of years(); track y.id) {
+          <option [value]="y.id" [selected]="y.id === schoolYearId()">{{ y.label }}{{ y.isCurrent ? ' · השנה' : '' }}</option>
+        }
+      </select>
+    </div>
+    <a class="btn btn-primary" routerLink="/children/new" [queryParams]="{ kindergartenId: kindergartenId() }">הוספת ילד</a>
+  </div>
+</div>
+
+<p class="text-body-secondary">
+  ילד רשום רק אחרי שני דברים: תשלום המקדמה וטופס רישום חתום (ההסכם עם ההורים). עד תאריך היעד המקום שמור לו.
+  אחרי התאריך המקום כבר לא שמור, ואפשר להאריך או לבטל. כשהגן מלא, ילד חדש נכנס לרשימת ההמתנה.
+</p>
+
+@if (error(); as e) {
+  <div class="alert alert-danger alert-dismissible">
+    {{ e }}
+    <button type="button" class="btn-close" aria-label="סגירה" (click)="error.set(null)"></button>
+  </div>
+}
+
+@if (overview(); as o) {
+  <!-- Places -->
+  <div class="card card-ornate gan-accent shadow-sm mb-4">
+    <div class="card-body">
+      <div class="d-flex flex-wrap align-items-baseline gap-3 mb-2">
+        <span class="h5 mb-0">{{ o.places.taken }} מתוך {{ o.places.capacity }} מקומות תפוסים</span>
+        <span class="text-body-secondary">
+          @if (o.places.free > 0) { {{ o.places.free }} פנויים } @else { הגן מלא }
+          · {{ registered().length }} רשומים · {{ pending().length }} ממתינים להשלמת רישום · {{ waitlist().length }} ברשימת המתנה
+        </span>
+      </div>
+      <div class="progress" role="progressbar" [attr.aria-valuenow]="o.places.taken" aria-valuemin="0"
+           [attr.aria-valuemax]="o.places.capacity" aria-label="תפוסת הגן" style="height: 0.6rem">
+        <div class="progress-bar gan-progress" [style.width.%]="percentTaken()"></div>
+      </div>
+      <div class="small text-body-secondary mt-2">
+        נספרים רשומים, וממתינים להשלמת רישום שתאריך היעד שלהם לא עבר. התפוסה המקסימלית נקבעת בדף ההגדרות, לכל שנה.
+      </div>
+    </div>
+  </div>
+
+  <!-- Waiting for the deposit -->
+  <div class="card gan-accent shadow-sm mb-4">
+    <div class="card-header d-flex align-items-center gap-2">
+      ממתינים להשלמת רישום <span class="badge rounded-pill gan-badge">{{ pending().length }}</span>
+    </div>
+    @if (pending().length) {
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead class="table-light">
+            <tr><th>ילד</th><th>התחלה</th><th>תאריך יעד</th><th>מקדמה</th><th>טופס רישום</th><th>הארכה</th><th></th></tr>
+          </thead>
+          <tbody>
+            @for (r of pending(); track r.id) {
+              <tr [class.table-danger]="r.depositOverdue">
+                <td>
+                  <a [routerLink]="['/children', r.childId]">{{ r.firstName }} {{ r.lastName }}</a>
+                  <div class="small text-body-secondary">{{ r.familyName }}</div>
+                </td>
+                <td><span class="ltr">{{ r.startDate | date: 'dd/MM/yyyy' }}</span></td>
+                <td>
+                  <span class="ltr">{{ r.depositDueDate | date: 'dd/MM/yyyy' }}</span>
+                  @if (r.depositOverdue) { <div class="small text-danger fw-semibold">עבר: המקום לא שמור</div> }
+                </td>
+                <td>
+                  @if (r.depositPaidDate) {
+                    <span class="text-success">✓ {{ r.depositAmount | currency: 'ILS' : 'symbol' : '1.0-0' }} שולמה</span>
+                    <div class="small text-body-secondary ltr text-end">{{ r.depositPaidDate | date: 'dd/MM/yyyy' }}</div>
+                  } @else {
+                    <div class="small mb-1">{{ r.depositAmount | currency: 'ILS' : 'symbol' : '1.0-0' }}</div>
+                    <div class="input-group input-group-sm" style="min-width: 12rem">
+                      <input class="form-control" type="date" [value]="paidDate(r)" aria-label="תאריך התשלום"
+                             (input)="setPaidDate(r, $any($event.target).value)">
+                      <button class="btn btn-primary" type="button" (click)="markPaid(r)" [disabled]="busy()">שולמה</button>
+                    </div>
+                  }
+                </td>
+                <td>
+                  @switch (r.formState) {
+                    @case ('Signed') { <span class="text-success">✓ נחתם</span> }
+                    @case ('Sent') { <span class="text-warning-emphasis">נשלח, ממתין להורים</span> }
+                    @case ('Filled') { <span class="text-warning-emphasis">מילאו, עוד לא חתמו</span> }
+                    @default { <span class="text-body-secondary">עוד לא נשלח</span> }
+                  }
+                  @if (r.formNeedsReview) { <div class="small fw-semibold text-warning-emphasis">יש פרטים לבדיקה</div> }
+                  @if (r.formOutdated) { <div class="small fw-semibold text-warning-emphasis">הטופס לא מעודכן</div> }
+                  <div><a class="small" [routerLink]="r.formId ? ['/forms', r.formId] : ['/registrations', r.id, 'form']">
+                    {{ r.formState === 'NotSent' ? 'שליחה להורים' : r.formNeedsReview ? 'בדיקת הפרטים' : r.formState === 'Signed' ? 'צפייה' : 'פרטים ושליחה חוזרת' }}</a></div>
+                </td>
+                <td>
+                  <div class="input-group input-group-sm" style="min-width: 13rem">
+                    <input class="form-control" type="date" [min]="today" [value]="dueDate(r)" aria-label="תאריך יעד חדש"
+                           (input)="setDueDate(r, $any($event.target).value)">
+                    <button class="btn btn-outline-primary" type="button" (click)="extend(r)" [disabled]="busy()">הארכה</button>
+                  </div>
+                </td>
+                <td class="text-end text-nowrap">
+                  @if (isConfirming(r, 'cancel')) {
+                    <span class="small me-1">לבטל את ההרשמה?</span>
+                    <button class="btn btn-sm btn-danger" type="button" (click)="cancel(r)">כן</button>
+                    <button class="btn btn-sm btn-link" type="button" (click)="confirming.set(null)">לא</button>
+                  } @else {
+                    <button class="btn btn-sm btn-link text-danger p-0" type="button"
+                            (click)="confirming.set({ id: r.id, action: 'cancel' })">ביטול</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div class="card-body text-body-secondary">אין ממתינים למקדמה.</div>
+    }
+  </div>
+
+  <!-- Waiting list -->
+  <div class="card gan-accent shadow-sm mb-4">
+    <div class="card-header d-flex align-items-center gap-2">
+      רשימת המתנה <span class="badge rounded-pill gan-badge">{{ waitlist().length }}</span>
+    </div>
+    @if (waitlist().length) {
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead class="table-light"><tr><th style="width: 5rem">תור</th><th>ילד</th><th>התחלה מבוקשת</th><th></th></tr></thead>
+          <tbody>
+            @for (r of waitlist(); track r.id; let i = $index, first = $first, last = $last) {
+              <tr>
+                <td class="text-nowrap">
+                  <span class="fw-semibold me-1">{{ i + 1 }}</span>
+                  <button class="btn btn-sm btn-link p-0" type="button" [disabled]="first || busy()" (click)="move(r, true)"
+                          [attr.aria-label]="'להקדים את ' + r.firstName">▲</button>
+                  <button class="btn btn-sm btn-link p-0" type="button" [disabled]="last || busy()" (click)="move(r, false)"
+                          [attr.aria-label]="'לדחות את ' + r.firstName">▼</button>
+                </td>
+                <td>
+                  <a [routerLink]="['/children', r.childId]">{{ r.firstName }} {{ r.lastName }}</a>
+                  <div class="small text-body-secondary">{{ r.familyName }}</div>
+                </td>
+                <td><span class="ltr">{{ r.startDate | date: 'dd/MM/yyyy' }}</span></td>
+                <td class="text-end">
+                  @if (isConfirming(r, 'offer')) {
+                    <div class="d-inline-flex flex-wrap align-items-center gap-2 justify-content-end">
+                      <span class="small">ההורים אישרו שהם עדיין מעוניינים במקום?</span>
+                      <button class="btn btn-sm btn-primary" type="button" (click)="offerPlace(r)" [disabled]="busy()">כן, לתת מקום</button>
+                      <button class="btn btn-sm btn-outline-danger" type="button" (click)="cancel(r)" [disabled]="busy()">לא רלוונטי, להסיר</button>
+                      <button class="btn btn-sm btn-link" type="button" (click)="confirming.set(null)">חזרה</button>
+                    </div>
+                  } @else {
+                    <button class="btn btn-sm btn-outline-primary" type="button" (click)="confirming.set({ id: r.id, action: 'offer' })"
+                            [disabled]="o.places.free === 0" [title]="o.places.free === 0 ? 'אין מקום פנוי' : ''">
+                      הצעת מקום
+                    </button>
+                    @if (isConfirming(r, 'cancel')) {
+                      <span class="small ms-2">להסיר מהרשימה?</span>
+                      <button class="btn btn-sm btn-danger" type="button" (click)="cancel(r)">כן</button>
+                      <button class="btn btn-sm btn-link" type="button" (click)="confirming.set(null)">לא</button>
+                    } @else {
+                      <button class="btn btn-sm btn-link text-danger" type="button" (click)="confirming.set({ id: r.id, action: 'cancel' })">הסרה</button>
+                    }
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="card-body small text-body-secondary border-top">
+        הסדר נקבע לפי מועד הבקשה, ואפשר לשנות אותו בחצים. "הצעת מקום" פעילה כשיש מקום פנוי.
+      </div>
+    } @else {
+      <div class="card-body text-body-secondary">רשימת ההמתנה ריקה.</div>
+    }
+  </div>
+
+  <!-- Registered -->
+  <div class="card gan-accent shadow-sm">
+    <div class="card-header d-flex align-items-center gap-2">
+      רשומים <span class="badge rounded-pill gan-badge">{{ registered().length }}</span>
+    </div>
+    @if (registered().length) {
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead class="table-light"><tr><th>ילד</th><th>התחלה</th><th>עזיבה</th><th>מקדמה שולמה</th><th>טופס רישום</th><th class="text-end">חודשי</th></tr></thead>
+          <tbody>
+            @for (r of registered(); track r.id) {
+              <tr>
+                <td><a [routerLink]="['/children', r.childId]">{{ r.firstName }} {{ r.lastName }}</a></td>
+                <td><span class="ltr">{{ r.startDate | date: 'dd/MM/yyyy' }}</span></td>
+                <td><span class="ltr">{{ r.endDate | date: 'dd/MM/yyyy' }}</span></td>
+                <td>
+                  {{ r.depositAmount | currency: 'ILS' : 'symbol' : '1.0-0' }}
+                  @if (r.depositPaidDate) { <span class="small text-body-secondary">· <span class="ltr">{{ r.depositPaidDate | date: 'dd/MM/yyyy' }}</span></span> }
+                </td>
+                <td><a class="small" [routerLink]="['/registrations', r.id, 'form']">✓ נחתם</a></td>
+                <td class="text-end">{{ r.monthlyPrice | currency: 'ILS' : 'symbol' : '1.0-0' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div class="card-body text-body-secondary">אין עדיין ילדים רשומים לשנה הזו.</div>
+    }
+  </div>
+} @else if (!error()) {
+  <div class="spinner-border text-primary" role="status"><span class="visually-hidden">טוען...</span></div>
+}
